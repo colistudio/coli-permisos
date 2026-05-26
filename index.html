@@ -1,0 +1,2758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coli Studio &mdash; Permisos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDI7CoP-vBE4ASiJ_I71bd_uPua8SqzilA",
+  authDomain: "coli-studio-permisos.firebaseapp.com",
+  projectId: "coli-studio-permisos",
+  storageBucket: "coli-studio-permisos.firebasestorage.app",
+  messagingSenderId: "637080134897",
+  appId: "1:637080134897:web:6f3646fcb18aadc6d83550"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+
+// ── Firebase sync functions ──────────────────────────────────────────
+window.fbSave = async function(data) {
+  try {
+    await setDoc(doc(db, "coli-studio", "main"), {
+      ...data,
+      _updated: new Date().toISOString()
+    });
+    console.log("Firebase: saved");
+  } catch(e) {
+    console.warn("Firebase save error:", e);
+  }
+};
+
+window.fbLoad = async function() {
+  try {
+    const snap = await getDoc(doc(db, "coli-studio", "main"));
+    if (snap.exists()) {
+      console.log("Firebase: loaded");
+      return snap.data();
+    }
+    return null;
+  } catch(e) {
+    console.warn("Firebase load error:", e);
+    return null;
+  }
+};
+
+window.fbListen = function(callback) {
+  return onSnapshot(doc(db, "coli-studio", "main"), (snap) => {
+    if (snap.exists()) {
+      callback(snap.data());
+    }
+  }, (e) => console.warn("Firebase listen error:", e));
+};
+
+window.fbReady = true;
+document.dispatchEvent(new Event("fb-ready"));
+console.log("Firebase: connected to coli-studio-permisos");
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh}
+.topbar{background:#0a1f3c;border-bottom:1px solid #1a3a5c;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:8px;flex-wrap:wrap}
+.logo-img{height:32px;filter:brightness(0) invert(1);opacity:.9}
+.logo-div{width:1px;height:22px;background:rgba(255,255,255,.2)}
+.logo-mod{font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.3px}
+.nav{display:flex;gap:2px}
+.nav button{background:none;border:none;padding:6px 11px;border-radius:8px;font-size:13px;color:rgba(255,255,255,.55);cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px}
+.nav button.active{background:rgba(255,255,255,.13);color:#fff;font-weight:500}
+.nav button:hover:not(.active){background:rgba(255,255,255,.08);color:rgba(255,255,255,.85)}
+.notif-btn{position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;cursor:pointer;color:rgba(255,255,255,.7);display:flex;align-items:center}
+.badge{position:absolute;top:-5px;right:-5px;background:#e24b4a;color:#fff;font-size:10px;font-weight:600;border-radius:10px;padding:1px 5px;min-width:16px;text-align:center;display:none}
+.btn-new{background:#185fa5;border:1px solid #2272b8;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;color:#fff;font-family:inherit;display:flex;align-items:center;gap:5px}
+.btn-new:hover{background:#2272b8}
+.content{padding:20px 24px;max-width:980px;margin:0 auto}
+.section{display:none}.section.active{display:block}
+/* search bar */
+.search-bar{display:flex;gap:8px;margin-bottom:16px;align-items:center}
+.search-wrap{position:relative;flex:1;max-width:400px}
+.search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#aaa;font-size:15px;pointer-events:none}
+.search-input{width:100%;padding:8px 10px 8px 32px;border:1px solid #d0d0ca;border-radius:8px;font-size:13px;font-family:inherit;background:#fff;color:#1a1a18}
+.search-input:focus{outline:none;border-color:#378add;box-shadow:0 0 0 3px rgba(55,138,221,.1)}
+.filter-btn{background:#fff;border:1px solid #d0d0ca;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;color:#1a1a18;font-family:inherit;display:flex;align-items:center;gap:5px}
+.filter-btn:hover{background:#f5f5f3}
+.filter-btn.active-filter{border-color:#185fa5;color:#185fa5;background:#f0f7fd}
+.filter-panel{background:#fff;border:1px solid #e5e5e0;border-radius:12px;padding:14px 16px;margin-bottom:14px;display:none;flex-wrap:wrap;gap:10px;align-items:center}
+.filter-panel.open{display:flex}
+.filter-sel{font-size:12px;padding:6px 10px;border:1px solid #d0d0ca;border-radius:8px;font-family:inherit;background:#fff;color:#1a1a18;cursor:pointer}
+/* metrics */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:20px}
+.metric{background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #e5e5e0}
+.metric-label{font-size:11px;color:#888;margin-bottom:3px}
+.metric-val{font-size:22px;font-weight:500;color:#1a1a18}
+.metric-val.ok{color:#3b6d11}.metric-val.warn{color:#854f0b}.metric-val.danger{color:#a32d2d}.metric-val.blue{color:#185fa5}
+/* cards */
+.card{background:#fff;border:1px solid #e5e5e0;border-radius:12px;padding:16px 20px;margin-bottom:14px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.card-title{font-size:14px;font-weight:500;color:#1a1a18}
+.card-sub{font-size:12px;color:#888;margin-top:2px}
+.btn{background:none;border:1px solid #d0d0ca;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;color:#1a1a18;font-family:inherit;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{background:#f5f5f3}
+.btn-danger{background:#fcebeb;border-color:#f09595;color:#791f1f}
+.btn-success{background:#eaf3de;border-color:#8ec95a;color:#3b6d11}
+/* project rows */
+.project-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0ec;cursor:pointer}
+.project-row:last-child{border-bottom:none}
+.project-row:hover{background:#f9f9f7;margin:0 -20px;padding:10px 20px;border-radius:8px}
+/* pills */
+.pill{font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.pill-ok{background:#eaf3de;color:#3b6d11}.pill-warn{background:#faeeda;color:#854f0b}
+.pill-danger{background:#fcebeb;color:#a32d2d}.pill-info{background:#e6f1fb;color:#185fa5}
+.pill-gray{background:#f0f0ec;color:#666}.pill-purple{background:#f0e8fb;color:#6b21a8}
+/* progress */
+.progress-bar{height:4px;background:#e5e5e0;border-radius:2px;overflow:hidden;flex:1;max-width:80px}
+.progress-fill{height:100%;border-radius:2px}
+/* stages */
+.stage-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.stage-item{border-radius:8px;border:1px solid #e5e5e0;background:#fff;overflow:hidden}
+.stage-header{display:flex;align-items:flex-start;gap:10px;padding:10px 12px}
+.stage-item.active-stage{border-color:#b5d4f4}
+.stage-item.active-stage .stage-header{background:#f0f7fd}
+.stage-item.late-stage{border-color:#f09595}
+.stage-item.late-stage .stage-header{background:#fef6f6}
+.stage-item.done-stage .stage-header{background:#fafaf8;opacity:.8}
+.stage-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px}
+.icon-done{background:#eaf3de;color:#3b6d11}.icon-active{background:#e6f1fb;color:#185fa5}
+.icon-wait{background:#f0f0ec;color:#aaa}.icon-late{background:#fcebeb;color:#a32d2d}
+.stage-info{flex:1;min-width:0}
+.stage-name{font-size:13px;font-weight:500}
+.stage-detail{font-size:11px;color:#888;margin-top:2px}
+.stage-desc{font-size:11px;color:#666;margin-top:4px;line-height:1.5;padding:6px 8px;background:#f9f9f7;border-radius:6px;border-left:2px solid #d0d0ca}
+.stage-right{text-align:right;min-width:120px;flex-shrink:0}
+.stage-date{font-size:11px;color:#aaa}
+.stage-actions{display:flex;gap:5px;margin-top:6px;justify-content:flex-end;flex-wrap:wrap}
+.action-btn{background:none;border:1px solid #d0d0ca;border-radius:6px;padding:4px 9px;font-size:11px;cursor:pointer;color:#1a1a18;font-family:inherit;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.action-btn.advance{border-color:#b5d4f4;color:#0c447c;background:#f0f7fd}
+.action-btn.advance:hover{background:#b5d4f4}
+.action-btn.revert{border-color:#fac775;color:#633806;background:#faeeda}
+.action-btn.revert:hover{background:#fac775}
+.action-btn.expand-ck{color:#666}
+.action-btn.expand-ck:hover{background:#f5f5f3}
+/* stage checklist inline */
+.stage-body{display:none;border-top:1px solid #f0f0ec}
+.stage-body.open{display:block}
+.stage-ck{padding:10px 14px 10px 50px;background:#fafaf9}
+.stage-notes-area{padding:8px 14px 10px 50px;background:#fff;border-top:1px solid #f5f5f5}
+.stage-notes-label{font-size:11px;color:#888;margin-bottom:4px}
+.stage-notes-text{font-size:12px;color:#444;white-space:pre-wrap;line-height:1.5}
+.stage-notes-empty{font-size:12px;color:#ccc;font-style:italic}
+/* global checklist */
+.ck-section{border:1px solid #e5e5e0;border-radius:10px;margin-bottom:8px;overflow:hidden}
+.ck-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:#fafaf8;user-select:none}
+.ck-header:hover{background:#f5f5f3}
+.ck-title{font-size:13px;font-weight:500;color:#1a1a18;display:flex;align-items:center;gap:8px}
+.ck-prog{font-size:11px;color:#888;display:flex;align-items:center;gap:4px}
+.ck-body{padding:10px 14px;border-top:1px solid #f0f0ec;display:none}
+.ck-body.open{display:block}
+.ck-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid #f5f5f3}
+.ck-item:last-child{border-bottom:none}
+.ck-item input[type=checkbox]{margin-top:2px;accent-color:#185fa5;cursor:pointer;flex-shrink:0}
+.ck-item label{font-size:12px;color:#444;cursor:pointer;line-height:1.5;flex:1}
+.ck-item label.checked{color:#aaa;text-decoration:line-through}
+.ck-resp{font-size:10px;color:#aaa;white-space:nowrap;padding-left:8px;flex-shrink:0}
+/* studies */
+.studies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:4px}
+.study-card{border:1px solid #e5e5e0;border-radius:10px;padding:12px 14px;background:#fff}
+/* city review */
+.dept-card{border:1px solid #e5e5e0;border-radius:10px;margin-bottom:8px;overflow:hidden;background:#fff}
+.dept-header{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;user-select:none}
+.dept-header:hover{background:#fafaf8}
+.dept-body{display:none;padding:12px 14px;border-top:1px solid #f0f0ec}
+.dept-body.open{display:block}
+.dept-status-badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:12px;white-space:nowrap;margin-left:auto}
+.review-num{font-size:10px;padding:2px 6px;border-radius:4px;background:#f0f0ec;color:#666;margin-left:4px}
+.ck-group-title{font-size:11px;font-weight:500;color:#185fa5;margin:10px 0 5px;letter-spacing:.3px}
+.ck-group-title:first-child{margin-top:0}
+.redline-section{background:#faeeda;border-radius:8px;padding:10px 12px;margin-top:10px}
+.redline-title{font-size:11px;font-weight:500;color:#633806;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.city-summary{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.city-summary-pill{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:4px 10px;border-radius:12px;cursor:pointer}
+.study-card.active-study{border-color:#185fa5;background:#f0f7fd}
+.study-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.study-name{font-size:13px;font-weight:500;color:#1a1a18;display:flex;align-items:center;gap:5px}
+.study-card.active-study .study-name{color:#185fa5}
+.toggle-btn{width:36px;height:20px;border-radius:10px;background:#d0d0ca;border:none;cursor:pointer;position:relative;flex-shrink:0}
+.toggle-btn.on{background:#185fa5}
+.toggle-btn::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle-btn.on::after{left:18px}
+.study-desc{font-size:11px;color:#888;line-height:1.4;margin-top:4px}
+.study-when{font-size:10px;color:#aaa;margin-top:3px;font-style:italic}
+.study-meta{margin-top:8px;padding-top:8px;border-top:1px solid #f0f0ec;display:none;gap:8px;flex-direction:column}
+.study-meta.show{display:flex}
+.study-meta-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#666}
+.study-meta-label{color:#aaa;min-width:70px}
+.study-days-input{width:60px;padding:3px 6px;border:1px solid #d0d0ca;border-radius:5px;font-size:12px;font-family:inherit;color:#1a1a18}
+.study-done-btn{background:#eaf3de;border:1px solid #8ec95a;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;color:#3b6d11;font-family:inherit;display:inline-flex;align-items:center;gap:3px}
+.study-done-btn.completed{background:#f0f0ec;border-color:#d0d0ca;color:#888}
+/* reports */
+.report-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.rtab{background:none;border:1px solid #d0d0ca;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;color:#666;font-family:inherit;display:flex;align-items:center;gap:5px}
+.rtab.active{background:#0a1f3c;border-color:#0a1f3c;color:#fff;font-weight:500}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.chart-box{background:#fff;border:1px solid #e5e5e0;border-radius:12px;padding:16px;position:relative}
+.chart-box canvas{max-height:220px}
+.chart-title{font-size:13px;font-weight:500;color:#1a1a18;margin-bottom:12px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.stat-card{border:1px solid #e5e5e0;border-radius:10px;padding:12px 14px;background:#fafaf8}
+.stat-label{font-size:11px;color:#888;margin-bottom:3px}
+.stat-val{font-size:22px;font-weight:500;color:#1a1a18}
+.bar-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0ec;font-size:12px}
+.bar-label{min-width:110px;color:#444}
+.bar-track{flex:1;height:6px;background:#f0f0ec;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:#185fa5;border-radius:3px}
+.bar-count{min-width:20px;text-align:right;color:#888}
+.report-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0ec;align-items:flex-start;font-size:13px}
+.report-row:last-child{border-bottom:none}
+.report-time{color:#aaa;font-size:11px;white-space:nowrap;min-width:115px;padding-top:1px}
+.export-btn{background:#fff;border:1px solid #d0d0ca;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;color:#1a1a18;font-family:inherit;display:inline-flex;align-items:center;gap:5px}
+.export-btn:hover{background:#f5f5f3}
+/* notifs */
+.notif-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0ec;align-items:flex-start}
+.notif-item:last-child{border-bottom:none}
+.notif-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+/* modal */
+.modal-ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+.modal-ov.open{display:flex}
+.modal{background:#fff;border-radius:14px;border:1px solid #e5e5e0;width:100%;max-width:520px;padding:22px;max-height:90vh;overflow-y:auto}
+.form-row{margin-bottom:13px}
+.form-label{font-size:12px;color:#666;margin-bottom:5px;display:block;font-weight:500}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:8px 10px;border:1px solid #d0d0ca;border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a18;background:#fff}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{outline:none;border-color:#378add;box-shadow:0 0 0 3px rgba(55,138,221,.1)}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sep{height:1px;background:#f0f0ec;margin:16px 0}
+.empty-state{padding:28px;text-align:center;color:#aaa;font-size:13px}
+.back-row{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.breadcrumb{font-size:13px;color:#888}
+.sec-title{font-size:17px;font-weight:500;color:#1a1a18;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.tag{font-size:10px;font-weight:500;padding:2px 6px;border-radius:4px}
+.tag-study{background:#f0e8fb;color:#6b21a8}
+@media(max-width:600px){.form-2col{grid-template-columns:1fr}.content{padding:12px}.topbar{padding:10px 14px}.chart-grid{grid-template-columns:1fr}.studies-grid{grid-template-columns:1fr}}
+@media print{.topbar,.back-row,.stage-actions,.btn-new,.notif-btn,.export-btn,.filter-btn,.search-bar{display:none!important}.section{display:block!important}.content{padding:0}}
+/* file attachment */
+.file-list{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.file-item{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#f9f9f7;border:1px solid #e5e5e0;border-radius:6px;font-size:12px}
+.file-item i{color:#185fa5;font-size:14px;flex-shrink:0}
+.file-name{flex:1;color:#444;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-date{font-size:10px;color:#aaa;white-space:nowrap}
+.file-del{background:none;border:none;cursor:pointer;color:#ccc;padding:0 2px;font-size:13px;line-height:1}
+.file-del:hover{color:#e24b4a}
+.file-upload-area{border:1px dashed #d0d0ca;border-radius:8px;padding:10px 14px;text-align:center;cursor:pointer;font-size:12px;color:#aaa;margin-top:6px;position:relative}
+.file-upload-area:hover{border-color:#185fa5;color:#185fa5;background:#f0f7fd}
+.file-upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+/* assign */
+.assign-row{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.assign-sel{font-size:11px;padding:4px 7px;border:1px solid #d0d0ca;border-radius:6px;font-family:inherit;background:#fff;color:#1a1a18;cursor:pointer}
+.assign-tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:12px;background:#e6f1fb;color:#185fa5;display:flex;align-items:center;gap:3px}
+.assign-tag button{background:none;border:none;cursor:pointer;color:#aaa;font-size:11px;padding:0;line-height:1}
+.assign-tag button:hover{color:#e24b4a}
+/* pdf header */
+.pdf-header{display:none!important}
+@media print{
+  .pdf-header{display:flex!important;align-items:center;justify-content:space-between;padding:0 0 16px 0;border-bottom:2px solid #0a1f3c;margin-bottom:20px}
+  .pdf-header-logo{font-size:18px;font-weight:700;color:#0a1f3c;letter-spacing:-.3px}
+  .pdf-header-info{text-align:right;font-size:11px;color:#666;line-height:1.6}
+  .topbar,.back-row,.stage-actions,.btn-new,.notif-btn,.export-btn,.filter-btn,.search-bar,.action-btn,.toggle-btn,.file-upload-area,.file-del,.study-done-btn{display:none!important}
+  .section{display:block!important}.content{padding:0;max-width:100%}
+  .card{break-inside:avoid;border:1px solid #ddd;margin-bottom:12px}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<!-- PROJECT REPORT MODAL -->
+<div class="modal-ov" id="report-modal" onclick="if(event.target===this)closeReport()" style="padding:20px;align-items:flex-start">
+  <div class="modal" style="max-width:720px;padding:0;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#0a1f3c;color:#fff">
+      <div style="display:flex;align-items:center;gap:10px">
+        <i class="ti ti-file-analytics" style="font-size:18px"></i>
+        <div><div style="font-size:14px;font-weight:500">Reporte de Proyecto</div>
+        <div id="rpt-subtitle" style="font-size:11px;opacity:.6"></div></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button onclick="printReport()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:5px 11px;font-size:12px;cursor:pointer;color:#fff;font-family:inherit;display:flex;align-items:center;gap:5px"><i class="ti ti-printer"></i> Imprimir PDF</button>
+        <button onclick="closeReport()" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,.7);font-size:20px;padding:0 4px"><i class="ti ti-x"></i></button>
+      </div>
+    </div>
+    <div id="report-body" style="padding:24px;max-height:80vh;overflow-y:auto;background:#fff"></div>
+  </div>
+</div>
+<!-- LOGIN SCREEN -->
+<div id="login-screen" style="display:flex;min-height:100vh;align-items:center;justify-content:center;background:#0a1f3c;padding:20px">
+  <div style="background:#fff;border-radius:16px;padding:32px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;gap:4px">
+      <button data-lang-btn="es" onclick="setLang('es')" style="background:rgba(10,31,60,.2);border:1px solid rgba(10,31,60,.15);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;color:rgba(10,31,60,.5);font-family:inherit">ES</button>
+      <button data-lang-btn="en" onclick="setLang('en')" style="background:rgba(10,31,60,.08);border:1px solid rgba(10,31,60,.15);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;color:rgba(10,31,60,.4);font-family:inherit">EN</button>
+    </div>
+    <div style="text-align:center;margin-bottom:24px">
+      <img src="data:image/png;base64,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" style="height:40px;filter:brightness(0);margin-bottom:16px" alt="Coli Studio">
+      <div id="lt-welcome" style="font-size:22px;font-weight:700;color:#0a1f3c">Bienvenido</div>
+      <div id="lt-system" style="font-size:13px;color:#888;margin-top:4px">Sistema de Permisos &middot; Coli Studio</div>
+    </div>
+    <div style="margin-bottom:12px">
+      <label id="lt-user-label" style="font-size:12px;color:#666;font-weight:500;display:block;margin-bottom:5px">Usuario</label>
+      <select id="login-user" style="width:100%;padding:10px;border:1px solid #d0d0ca;border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a18;background:#fff">
+        <option value="">Selecciona tu usuario...</option>
+        <option value="erika">Erika (Superadmin)</option>
+        <option value="yessica">Yessica Moreno (Superadmin)</option>
+        <option value="rachel">Rachel La Rosa (Admin)</option>
+        <option value="isabel">Isabel (Admin)</option>
+        <option value="rudy">Rudy (Proveedor)</option>
+        <option value="ramiro">Ramiro Guzman (Ventas)</option>
+        <option value="bryant">Bryant Mycael (Ventas)</option>
+        <option value="josepablo">Dr. Jose Pablo (CFO)</option>
+      </select>
+    </div>
+    <div style="margin-bottom:20px">
+      <label id="lt-pass-label" style="font-size:12px;color:#666;font-weight:500;display:block;margin-bottom:5px">Contrasena</label>
+      <input type="password" id="login-pass" placeholder="••••••••" style="width:100%;padding:10px;border:1px solid #d0d0ca;border-radius:8px;font-size:13px;font-family:inherit"
+        onkeydown="if(event.key==='Enter')doLogin()">
+      <div id="lt-demo" style="font-size:11px;color:#aaa;margin-top:4px">Demo: usa cualquier contrasena para ingresar</div>
+    </div>
+    <button onclick="doLogin()" style="width:100%;background:#0a1f3c;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit"><span id="lt-btn">Ingresar</span></button>
+    <div id="login-err" style="display:none;margin-top:10px;text-align:center;font-size:12px;color:#e24b4a"></div>
+  </div>
+</div>
+
+<div class="pdf-header" id="pdf-header">
+  <div>
+    <div class="pdf-header-logo">COLI STUDIO</div>
+    <div style="font-size:12px;color:#666;margin-top:2px">Sistema de Gestion de Permisos</div>
+  </div>
+  <div class="pdf-header-info">
+    <div id="pdf-date"></div>
+    <div>Phoenix, Arizona &middot; HB 2720</div>
+    <div style="color:#aaa">Generado por Coli Studio Inc.</div>
+  </div>
+</div>
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img class="logo-img" src="data:image/png;base64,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" alt="Coli Studio">
+      <div class="logo-div"></div><span class="logo-mod">Permisos</span>
+    </div>
+    <div class="nav">
+      <button class="active" onclick="go('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+      <button onclick="go('proyectos')"><i class="ti ti-folder"></i> Proyectos</button>
+      <button onclick="go('reportes')"><i class="ti ti-chart-bar"></i> Reportes</button>
+      <button id="nav-usuarios" onclick="go('usuarios')" style="display:none"><i class="ti ti-users"></i> Usuarios</button>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div id="sync-indicator" style="font-size:11px;color:rgba(255,255,255,.3);display:flex;align-items:center;gap:4px">
+      <i class="ti ti-cloud-off" style="font-size:13px"></i> Local
+    </div>
+    <div id="user-chip" style="display:none;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 10px;font-size:12px;color:rgba(255,255,255,.8)">
+      <i class="ti ti-user-circle" style="font-size:15px"></i>
+      <span id="user-chip-name"></span>
+      <span id="user-chip-role" style="font-size:10px;color:rgba(255,255,255,.5)"></span>
+      <button onclick="doLogout()" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,.5);font-size:12px;padding:0 0 0 4px;font-family:inherit" title="Cerrar sesion"><i class="ti ti-logout" style="font-size:13px"></i></button>
+    </div>
+    <button class="btn-new" id="btn-nuevo-proyecto" onclick="openModal()" style="display:none"><i class="ti ti-plus"></i> Nuevo proyecto</button>
+    <button class="notif-btn" onclick="go('notifs')" title="Notificaciones">
+      <i class="ti ti-bell" style="font-size:16px"></i>
+      <span class="badge" id="notif-badge">0</span>
+    </button>
+  </div>
+</div>
+<div class="content">
+
+<!-- DASHBOARD -->
+<div class="section active" id="sec-dashboard">
+  <div class="metrics" id="metrics-grid"></div>
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Proyectos activos</div><div class="card-sub">Estado vs tiempo estimado</div></div>
+      <button class="btn" onclick="go('proyectos')" style="font-size:12px">Ver todos <i class="ti ti-arrow-right"></i></button>
+    </div>
+    <div id="dash-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="ti ti-alert-triangle" style="color:#854f0b;vertical-align:-2px"></i> Alertas activas</div></div>
+    <div id="dash-alerts"></div>
+  </div>
+</div>
+
+<!-- PROYECTOS -->
+<div class="section" id="sec-proyectos">
+  <div class="sec-title"><i class="ti ti-folder"></i> Proyectos</div>
+  <div class="search-bar">
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input class="search-input" id="gsearch" placeholder="Buscar por cualquier campo..." oninput="renderProys()">
+    </div>
+    <button class="filter-btn" id="filter-toggle-btn" onclick="toggleFilters()"><i class="ti ti-adjustments-horizontal"></i> Filtros</button>
+  </div>
+  <div class="filter-panel" id="filter-panel">
+    <select class="filter-sel" id="f-estado" onchange="renderProys()">
+      <option value="">Todos los estados</option>
+      <option value="ok">A tiempo</option><option value="warn">En riesgo</option>
+      <option value="late">Atrasado</option><option value="done">Completado</option>
+    </select>
+    <select class="filter-sel" id="f-etapa" onchange="renderProys()">
+      <option value="">Todas las etapas</option>
+    </select>
+    <select class="filter-sel" id="f-modelo" onchange="renderProys()">
+      <option value="">Todos los modelos</option>
+      <option>New York 20</option><option>California A</option><option>Colorado S</option>
+      <option>Alabama</option><option>Arizona</option><option>Florida</option>
+    </select>
+    <select class="filter-sel" id="f-resp" onchange="renderProys()">
+      <option value="">Todos los responsables</option>
+      <option>Rachel</option><option>Isabel</option><option>Rudy</option><option>Yessica</option><option>Ciudad</option>
+    </select>
+    <select class="filter-sel" id="f-vendedor" onchange="renderProys()">
+      <option value="">Todos los vendedores</option>
+      <option>Ramiro</option><option>Bryant</option>
+    </select>
+    <button class="btn" onclick="clearFilters()" style="font-size:12px"><i class="ti ti-x"></i> Limpiar</button>
+  </div>
+  <div class="card"><div id="proyectos-list"></div></div>
+</div>
+
+<!-- DETALLE -->
+<div class="section" id="sec-proyecto-detail">
+  <div class="back-row">
+    <button class="btn" onclick="go('proyectos')"><i class="ti ti-arrow-left"></i> Proyectos</button>
+    <span class="breadcrumb" id="detail-bc"></span>
+  </div>
+  <div id="detail-content"></div>
+</div>
+
+<!-- REPORTES -->
+<div class="section" id="sec-reportes">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+    <div class="sec-title" style="margin-bottom:0"><i class="ti ti-chart-bar"></i> Reportes</div>
+    <button class="export-btn" onclick="exportPDF()"><i class="ti ti-file-type-pdf"></i> Exportar PDF</button>
+  </div>
+  <div class="report-tabs">
+    <button class="rtab active" onclick="setRT('general',this)"><i class="ti ti-file-analytics"></i> Reporte general</button>
+    <button class="rtab" onclick="setRT('resumen',this)"><i class="ti ti-layout-grid"></i> Resumen</button>
+    <button class="rtab" onclick="setRT('etapa',this)"><i class="ti ti-list"></i> Por etapa</button>
+    <button class="rtab" onclick="setRT('responsable',this)"><i class="ti ti-user"></i> Por responsable</button>
+    <button class="rtab" onclick="setRT('estado',this)"><i class="ti ti-traffic-cone"></i> Por estado</button>
+    <button class="rtab" onclick="setRT('estudios',this)"><i class="ti ti-flask"></i> Estudios</button>
+    <button class="rtab" onclick="setRT('bitacora',this)"><i class="ti ti-notes"></i> Bitacora</button>
+  </div>
+  <div id="reportes-content"></div>
+</div>
+
+<!-- USUARIOS -->
+<div class="section" id="sec-usuarios">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+    <div class="sec-title" style="margin-bottom:0"><i class="ti ti-users"></i> Usuarios</div>
+    <button class="btn-new" onclick="openNewUser()" style="border-radius:8px"><i class="ti ti-user-plus"></i> Invitar usuario</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Equipo Coli Studio</div><div class="card-sub">Gestiona accesos y roles del sistema</div></div>
+    <div id="users-list"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="card-header"><div class="card-title"><i class="ti ti-info-circle" style="color:#185fa5;vertical-align:-2px"></i> Niveles de acceso</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px" id="roles-grid"></div>
+    <script>
+    (function(){
+      const grid=document.getElementById("roles-grid");if(!grid||!window.ROLES)return;
+      const icons={superadmin:"ti-crown",admin:"ti-shield-check",proveedor:"ti-building",ventas:"ti-chart-bar",cfo:"ti-report-money"};
+      const borders={superadmin:"#ef9f27",admin:"#185fa5",proveedor:"#6b21a8",ventas:"#3b6d11",cfo:"#888"};
+      Object.entries(ROLES).forEach(([key,r])=>{
+        grid.innerHTML+=`<div style="padding:11px;background:${r.color};border-radius:8px;border-left:3px solid ${borders[key]||'#888'}">
+          <div style="font-size:12px;font-weight:500;color:${r.text};margin-bottom:4px"><i class="ti ${icons[key]||'ti-user'}"></i> ${r.label}</div>
+          <div style="font-size:11px;color:${r.text};opacity:.8;line-height:1.5">${r.desc}</div>
+        </div>`;
+      });
+    })();
+    </script>
+  </div>
+</div>
+
+
+<!-- MODAL EDITAR USUARIO -->
+<div class="modal-ov" id="edituser-modal" onclick="if(event.target===this)closeEditUser()">
+  <div class="modal" style="max-width:440px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <span style="font-size:15px;font-weight:600">Editar usuario</span>
+      <button class="btn" onclick="closeEditUser()" style="padding:4px 8px"><i class="ti ti-x"></i></button>
+    </div>
+    <input type="hidden" id="eu-id">
+    <div class="form-2col">
+      <div class="form-row"><label class="form-label">Nombre completo *</label><input id="eu-name" placeholder="Nombre"></div>
+      <div class="form-row"><label class="form-label">Email *</label><input id="eu-email" type="email" placeholder="email@colistudio.com"></div>
+    </div>
+    <div class="form-2col">
+      <div class="form-row"><label class="form-label">Cargo</label><input id="eu-cargo" placeholder="Ej. Mgr. Permisos"></div>
+      <div class="form-row"><label class="form-label">Rol *</label>
+        <select id="eu-role" onchange="updateEURoleDesc()">
+          <option value="superadmin">Superadmin</option>
+          <option value="admin">Admin</option>
+          <option value="proveedor">Proveedor</option>
+          <option value="ventas">Ventas</option>
+          <option value="cfo">CFO</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label class="form-label">Nueva contrasena <span style="font-size:10px;color:#aaa">(dejar vacio para no cambiar)</span></label>
+      <input id="eu-pass" type="password" placeholder="••••••••">
+    </div>
+    <div style="background:#f9f9f7;border-radius:8px;padding:10px 12px;font-size:11px;color:#666;margin-bottom:14px" id="eu-role-desc"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" onclick="closeEditUser()">Cancelar</button>
+      <button class="btn-new" onclick="saveEditUser()" style="border-radius:8px;padding:7px 14px">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+<!-- MODAL NUEVO USUARIO -->
+<div class="modal-ov" id="newuser-modal" onclick="if(event.target===this)closeNewUser()">
+  <div class="modal" style="max-width:440px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <span style="font-size:15px;font-weight:600">Invitar usuario</span>
+      <button class="btn" onclick="closeNewUser()" style="padding:4px 8px"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-row"><label class="form-label">Nombre completo *</label><input id="nu-name" placeholder="Ej. Juan Perez"></div>
+    <div class="form-2col">
+      <div class="form-row"><label class="form-label">Email *</label><input id="nu-email" type="email" placeholder="juan@email.com"></div>
+      <div class="form-row"><label class="form-label">Rol *</label>
+        <select id="nu-role">
+          <option value="admin">Admin</option>
+          <option value="proveedor">Proveedor</option>
+          <option value="ventas">Ventas</option>
+          <option value="cfo">CFO</option>
+          <option value="superadmin">Superadmin</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label class="form-label">Especialidad / Cargo</label><input id="nu-cargo" placeholder="Ej. Structural Engineer"></div>
+    <div style="background:#eaf3de;border:1px solid #8ec95a;border-radius:8px;padding:10px 12px;font-size:12px;color:#3b6d11;margin-bottom:14px">
+      <i class="ti ti-mail"></i> Se enviara una invitacion por email cuando conectemos Firebase. Por ahora el usuario queda registrado en el sistema.
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" onclick="closeNewUser()">Cancelar</button>
+      <button class="btn-new" onclick="saveNewUser()" style="border-radius:8px;padding:7px 14px">Registrar usuario</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFS -->
+<div class="section" id="sec-notifs">
+  <div class="back-row">
+    <button class="btn" onclick="go('dashboard')"><i class="ti ti-arrow-left"></i> Dashboard</button>
+    <span class="breadcrumb">Notificaciones</span>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Notificaciones</div>
+      <button class="btn" onclick="clearNotifs()" style="font-size:12px">Marcar todas leidas</button>
+    </div>
+    <div id="notifs-list"></div>
+  </div>
+</div>
+
+</div>
+
+<!-- MODAL NUEVO PROYECTO -->
+<div class="modal-ov" id="modal-bg" onclick="closeMBg(event)">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <span style="font-size:15px;font-weight:600">Nuevo proyecto</span>
+      <button class="btn" onclick="closeM()" style="padding:4px 8px"><i class="ti ti-x"></i></button>
+    </div>
+    <div style="background:#faeeda;border:1px solid #fac775;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:#633806;display:flex;align-items:center;gap:6px">
+      <i class="ti ti-lock" style="font-size:14px"></i> Solo Yessica Moreno puede crear proyectos.
+    </div>
+    <div class="form-2col">
+      <div class="form-row"><label class="form-label">Nombre del cliente *</label><input id="fc-cliente" placeholder="Ej. Familia Garcia"></div>
+      <div class="form-row"><label class="form-label">Modelo ADU *</label>
+        <select id="fc-modelo">
+          <option>New York 20 - 400 ft2</option><option>California A - 524 ft2</option>
+          <option>Colorado S - 615 ft2</option><option>Alabama - 704 ft2</option>
+          <option>Arizona - 795 ft2</option><option>Florida - 1,000 ft2</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label class="form-label">Direccion del lote</label><input id="fc-dir" placeholder="Ej. 4520 N 32nd St, Phoenix AZ 85018"></div>
+    <div class="form-2col">
+      <div class="form-row"><label class="form-label">Fecha de activacion *</label><input id="fc-fecha" type="date"></div>
+      <div class="form-row"><label class="form-label">Vendedor</label>
+        <select id="fc-vendedor"><option value="">Sin asignar</option><option>Ramiro</option><option>Bryant</option></select>
+      </div>
+    </div>
+    <div class="form-row"><label class="form-label">Notas iniciales</label>
+      <textarea id="fc-notas" rows="2" placeholder="Opcional"></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label"><i class="ti ti-brand-google-drive" style="vertical-align:-2px;color:#185fa5"></i> Google Drive — carpeta del proyecto</label>
+      <input id="fc-drive" placeholder="https://drive.google.com/drive/folders/..." type="url">
+    </div>
+    <div class="sep"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" onclick="closeM()">Cancelar</button>
+      <button class="btn-new" onclick="crearP()" style="border-radius:8px;padding:7px 14px">Crear proyecto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL COMPLETAR ETAPA CON NOTAS -->
+<div class="modal-ov" id="complete-modal" onclick="closeCompleteBg(event)">
+  <div class="modal" style="max-width:440px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span style="font-size:15px;font-weight:600" id="complete-title">Completar etapa</span>
+      <button class="btn" onclick="closeComplete()" style="padding:4px 8px"><i class="ti ti-x"></i></button>
+    </div>
+    <div style="font-size:13px;color:#666;margin-bottom:12px" id="complete-sub"></div>
+    <div class="form-row">
+      <label class="form-label">Notas de cierre (opcional)</label>
+      <textarea id="complete-notes" rows="3" placeholder="Ej. Planos recibidos sin observaciones. Fecha real de entrega: 28 may."></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+      <button class="btn" onclick="closeComplete()">Cancelar</button>
+      <button class="btn-new" id="complete-confirm-btn" style="border-radius:8px;padding:7px 14px"><i class="ti ti-check"></i> Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// ── CITY REVIEW DEPARTMENTS ───────────────────────────────────────────────
+const CITY_DEPTS = [
+  {id:"admin",   name:"Admin Review",         icon:"ti-clipboard-list",    resp:"Rachel",
+   desc:"Completitud del expediente, fees pagados, documentos requeridos.",
+   optional:false, checklist:null},
+  {id:"siteplan",name:"Site Plan Review",     icon:"ti-map",               resp:"Rachel",
+   desc:"Setbacks, lot coverage, zoning compliance, plot plan.",
+   optional:false, checklist:null},
+  {id:"devserv", name:"Development Services", icon:"ti-tools",             resp:"Rachel",
+   desc:"Building codes, estructural, MEP y HVAC compliance.",
+   optional:false,
+   checklist:[
+     {group:"Building / Structural", provider:"Isabel", stage:"isabel", items:[
+       {id:"ds_found",  lbl:"Cimentacion no cumple con codigo"},
+       {id:"ds_calc",   lbl:"Calculos estructurales insuficientes"},
+       {id:"ds_beam",   lbl:"Espaciado de vigas incorrecto"},
+       {id:"ds_ceil",   lbl:"Altura de techo no cumple minimo (7ft)"},
+       {id:"ds_anchor", lbl:"Anclaje a cimentacion faltante"},
+     ]},
+     {group:"MEP — Mechanical (HVAC)", provider:"Rudy", stage:"rudy", items:[
+       {id:"ds_mj",     lbl:"Manual J incompleto o incorrecto"},
+       {id:"ds_ms",     lbl:"Manual S — equipo no especificado"},
+       {id:"ds_md",     lbl:"Manual D — ductos sin dimensionar"},
+       {id:"ds_vent",   lbl:"Ventilacion insuficiente"},
+       {id:"ds_hvac",   lbl:"Tamano de unidad HVAC no justificado"},
+     ]},
+     {group:"MEP — Electrical", provider:"Rudy", stage:"rudy", items:[
+       {id:"ds_panel",  lbl:"Panel electrico no especificado"},
+       {id:"ds_circ",   lbl:"Circuitos sin calcular"},
+       {id:"ds_gfci",   lbl:"GFCI faltante en areas requeridas"},
+       {id:"ds_emerg",  lbl:"Alumbrado de emergencia faltante"},
+       {id:"ds_util",   lbl:"Servicio electrico no coordinado con utility"},
+     ]},
+     {group:"MEP — Plumbing", provider:"Rudy", stage:"rudy", items:[
+       {id:"ds_water",  lbl:"Conexion de agua no detallada"},
+       {id:"ds_drain",  lbl:"Drenaje sanitario sin calcular"},
+       {id:"ds_wh",     lbl:"Water heater no especificado"},
+       {id:"ds_pvent",  lbl:"Ventilacion de plomeria faltante"},
+     ]},
+     {group:"Energy / Compliance", provider:"Rudy", stage:"rudy", items:[
+       {id:"ds_t24",    lbl:"Title 24 / energy compliance faltante"},
+       {id:"ds_insul",  lbl:"Aislamiento no especificado"},
+       {id:"ds_window", lbl:"Ventanas sin especificacion de U-value"},
+     ]},
+   ]},
+  {id:"zoning",  name:"Zoning Review",        icon:"ti-building-community",resp:"Rachel",
+   desc:"Uso de suelo, HB 2720 compliance, regulaciones de ADU en Phoenix.",
+   optional:false, checklist:null},
+  {id:"fire",    name:"Fire Review",           icon:"ti-flame",             resp:"Rachel",
+   desc:"Separacion entre estructuras, acceso de emergencia, deteccion de humo.",
+   optional:true, checklist:null},
+];
+
+const ITEM_STATUS = {
+  pending:   {label:"Pendiente",           color:"#888",    bg:"#f0f0ec"},
+  assigned:  {label:"Enviado a proveedor", color:"#854f0b", bg:"#faeeda"},
+  corrected: {label:"Corregido",           color:"#6b21a8", bg:"#f0e8fb"},
+  submitted: {label:"Re-submitted",        color:"#185fa5", bg:"#e6f1fb"},
+  approved:  {label:"Aprobado",            color:"#3b6d11", bg:"#eaf3de"},
+};
+
+const REVIEW_STATUS = {
+  pending:   {label:"En revision",        color:"#185fa5", bg:"#e6f1fb", icon:"ti-clock"},
+  redlines:  {label:"Redlines recibidos", color:"#854f0b", bg:"#faeeda", icon:"ti-alert-triangle"},
+  submitted: {label:"Re-submitted",       color:"#6b21a8", bg:"#f0e8fb", icon:"ti-send"},
+  approved:  {label:"Aprobado",           color:"#3b6d11", bg:"#eaf3de", icon:"ti-circle-check"},
+  na:        {label:"No aplica",          color:"#888",    bg:"#f0f0ec", icon:"ti-minus"},
+};
+
+const STAGES=[
+  {id:"docs", name:"Documentos del proyecto", resp:"Rachel", days:3, ext:false,
+   desc:"Recopilar todos los documentos de cierre y del lote antes de iniciar el diseno. Sin estos documentos completos no se puede solicitar los planos ni someter a la ciudad.",
+   checks:[
+     {id:"fondos",   lbl:"Comprobante de fondos",       resp:"Rachel"},
+     {id:"contrato", lbl:"Contrato firmado",             resp:"Rachel"},
+     {id:"ntp",      lbl:"NTP firmado",                  resp:"Yessica"},
+     {id:"survey",   lbl:"Survey o plano del lote",      resp:"Rachel"},
+     {id:"hoa",      lbl:"Verificacion HOA si aplica",   resp:"Rachel"},
+   ]},
+  {id:"isabel", name:"Planos arq + estructural", resp:"Isabel", days:5, ext:true,
+   desc:"Isabel elabora los planos arquitectonicos (site plan, floor plan, elevaciones) y los planos estructurales. Estos son los planos principales que se someten a la ciudad de Phoenix via portal SHAPE PHX.",
+   checks:[
+     {id:"arch",   lbl:"Planos arquitectonicos completos (site plan, floor plan, elevaciones)",resp:"Isabel"},
+     {id:"struct", lbl:"Planos estructurales completos",resp:"Isabel"},
+     {id:"site_p", lbl:"Site plan con setbacks y dimensiones del lote marcados",resp:"Isabel"},
+     {id:"elev4",  lbl:"4 elevaciones de la estructura",resp:"Isabel"},
+   ]},
+  {id:"rudy", name:"MEP + Manual J, S y D", resp:"Rudy", days:7, ext:true,
+   desc:"Rudy entrega los planos MEP (mechanical, electrical, plumbing) y el paquete completo de Manual J+S+D que certifica el dimensionamiento correcto del sistema HVAC. Requerido por la ciudad de Phoenix para nueva construccion.",
+   checks:[
+     {id:"mep",     lbl:"Planos MEP completos (mechanical, electrical, plumbing)",resp:"Rudy"},
+     {id:"manualj", lbl:"Manual J - calculo de carga termica del edificio",resp:"Rudy"},
+     {id:"manuals", lbl:"Manual S - seleccion y especificacion del equipo HVAC",resp:"Rudy"},
+     {id:"manuald", lbl:"Manual D - diseno del sistema de ductos",resp:"Rudy"},
+   ]},
+  {id:"qc", name:"QC interno", resp:"Yessica", days:2, ext:false,
+   desc:"Yessica revisa el set completo de planos antes de someter a la ciudad. Verifica que los planos de Isabel y Rudy sean consistentes entre si, que los setbacks sean correctos segun HB 2720, y que el Manual JSD este completo.",
+   checks:[
+     {id:"qc_arch",  lbl:"Planos Isabel revisados - sin inconsistencias",resp:"Yessica"},
+     {id:"qc_mep",   lbl:"Planos Rudy revisados - MEP completos",resp:"Yessica"},
+     {id:"qc_manual",lbl:"Manual JSD completo y firmado por ingeniero",resp:"Yessica"},
+     {id:"qc_setb",  lbl:"Setbacks verificados segun HB 2720 y zonificacion",resp:"Yessica"},
+     {id:"qc_firma", lbl:"QC firmado y aprobado por Yessica",resp:"Yessica"},
+   ]},
+  {id:"submit", name:"Sometimiento a ciudad", resp:"Rachel", days:1, ext:false,
+   desc:"Rachel sube el set completo al portal SHAPE PHX de la ciudad de Phoenix. Incluye pago de fees, obtencion del tracking number y notificacion a Yessica. Una vez sometido inicia el plazo oficial de 60 dias de revision bajo HB 2720.",
+   links:[{label:"SHAPE PHX Portal",url:"https://www.phoenix.gov/pdd/shapephx",icon:"ti-external-link",color:"#185fa5"},{label:"Fee Schedule Phoenix",url:"https://www.phoenix.gov/pdd/permits/fee-schedule",icon:"ti-calculator",color:"#185fa5"},{label:"Maricopa Permits",url:"https://epermits.maricopa.gov",icon:"ti-external-link",color:"#6b21a8"}],
+   checks:[
+     {id:"upload",  lbl:"Set completo de planos subido al portal SHAPE PHX",resp:"Rachel"},
+     {id:"fees",    lbl:"Fees de permiso pagados - receipt guardado en expediente",resp:"Rachel"},
+     {id:"trackn",  lbl:"Tracking number registrado en el sistema",resp:"Rachel"},
+     {id:"notif_y", lbl:"Yessica notificada con numero de caso y fecha de sometimiento",resp:"Rachel"},
+   ]},
+  {id:"ciudad", name:"Revision ciudad Phoenix", resp:"Ciudad", days:15, ext:true,
+   desc:"La ciudad de Phoenix revisa los planos via portal SHAPE PHX. Bajo HB 2720 tiene un maximo de 60 dias para aprobar o denegar. Rachel hace seguimiento semanal. Si hay redlines o comentarios, notifica a Yessica el mismo dia.",
+   links:[{label:"Verificar Status SHAPE PHX",url:"https://epermits.phoenix.gov/",icon:"ti-search",color:"#185fa5"},{label:"ADU Info HB 2720",url:"https://www.phoenix.gov/administration/departments/pdd/residential-building/accessory-dwelling-units.html",icon:"ti-info-circle",color:"#3b6d11"},{label:"Maricopa Permit Status",url:"https://epermits.maricopa.gov",icon:"ti-search",color:"#6b21a8"}],
+   checks:[
+     {id:"seg_w1", lbl:"Seguimiento semana 1 - status en portal",resp:"Rachel"},
+     {id:"seg_w2", lbl:"Seguimiento semana 2 - status en portal",resp:"Rachel"},
+     {id:"seg_w3", lbl:"Seguimiento semana 3 - status en portal",resp:"Rachel"},
+     {id:"redlines",lbl:"Redlines recibidos - notificacion inmediata a Yessica",resp:"Rachel"},
+   ]},
+  {id:"redlines_fix", name:"Correcciones si aplica", resp:"Rudy/Isabel", days:5, ext:true,
+   desc:"Si la ciudad emite redlines o comentarios, Yessica los analiza y los envia al proveedor correspondiente (Isabel para arquitectonico/estructural, Rudy para MEP/HVAC). Rachel hace el re-submit una vez recibidas las correcciones.",
+   checks:[
+     {id:"corr_analisis",lbl:"Redlines analizados por Yessica",resp:"Yessica"},
+     {id:"corr_env",     lbl:"Correcciones enviadas al proveedor correspondiente",resp:"Yessica"},
+     {id:"corr_rec",     lbl:"Planos corregidos recibidos del proveedor",resp:"Yessica"},
+     {id:"resubmit",     lbl:"Re-submit completado al portal SHAPE PHX",resp:"Rachel"},
+     {id:"resub_track",  lbl:"Nuevo tracking number registrado",resp:"Rachel"},
+   ]},
+  {id:"aprobado", name:"Permiso aprobado", resp:"Ciudad", days:0, ext:true,
+   desc:"La ciudad emite el permiso de construccion. Rachel registra el numero oficial, notifica al cliente y hace el handoff formal al equipo de construccion con el expediente completo.",
+   checks:[
+     {id:"permit_num",lbl:"Numero de permiso oficial registrado en el sistema",resp:"Rachel"},
+     {id:"notif_cli", lbl:"Cliente notificado - fecha de inicio de construccion definida",resp:"Yessica"},
+     {id:"handoff",   lbl:"Expediente completo entregado al equipo de construccion",resp:"Yessica"},
+     {id:"archivo",   lbl:"Documentos archivados en carpeta del proyecto",resp:"Rachel"},
+   ]},
+];
+
+const STUDIES=[
+  {id:"geotech", name:"Geotechnical Report",    icon:"ti-layers-subtract",
+   desc:"Analisis de capacidad de carga del suelo, estabilidad y riesgo de asentamiento.",
+   when:"Suelos expansivos, lote con relleno importado o pendiente pronunciada"},
+  {id:"survey",  name:"Land Survey",             icon:"ti-map-pin",
+   desc:"Verificacion o establecimiento de property corners por surveyor registrado en AZ. Requerido en Phoenix antes de inspeccion de cimientos.",
+   when:"Lotes sin survey reciente o con discrepancias en lineas de propiedad"},
+  {id:"drainage",name:"Drainage Study",          icon:"ti-droplet",
+   desc:"Analisis de manejo de aguas pluviales por riesgo de monzon de Phoenix.",
+   when:"Lotes que alteran patrones de drenaje existentes o con historial de inundacion"},
+  {id:"fema",    name:"FEMA Elevation Cert.",     icon:"ti-wave-sine",
+   desc:"Certificado de elevacion FEMA requerido para lotes en zona de inundacion.",
+   when:"Lote ubicado en Special Flood Hazard Area segun mapa FIRM de Maricopa County"},
+  {id:"grading", name:"Grading Plan",             icon:"ti-slope",
+   desc:"Plan de nivelacion con calculo de movimiento de tierra (cut and fill).",
+   when:"Lotes con pendiente mayor al 10% o que requieran earthwork significativo"},
+  {id:"native",  name:"Native Plant Survey",      icon:"ti-trees",
+   desc:"Inventario de plantas nativas protegidas que requieren relocation permit en AZ.",
+   when:"Saguaros, ironwood, palo verde u otras especies protegidas en el lote"},
+  {id:"phase1",  name:"Phase 1 Environmental",   icon:"ti-biohazard",
+   desc:"Evaluacion ambiental de Fase I para identificar contaminacion potencial del sitio.",
+   when:"Lotes con historial de uso comercial, industrial o de almacenamiento de combustibles"},
+  {id:"arborist",name:"Arborist Report",          icon:"ti-tree",
+   desc:"Evaluacion profesional del impacto de arboles maduros en la construccion.",
+   when:"Arboles maduros en o cerca del area de construccion que puedan verse afectados"},
+];
+
+function aWD(d,n){let dt=new Date(d),a=0;while(a<n){dt.setDate(dt.getDate()+1);const w=dt.getDay();if(w&&w<6)a++;}return dt;}
+function fd(d){return new Date(d).toLocaleDateString("es-MX",{month:"short",day:"numeric"});}
+function ff(d){return new Date(d).toLocaleDateString("es-MX",{year:"numeric",month:"short",day:"numeric"});}
+function ft(d){return new Date(d).toLocaleString("es-MX",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});}
+function ddf(a,b){return Math.round((new Date(b)-new Date(a))/864e5);}
+function now(){return new Date();}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function bTL(sd,cur){
+  let t=[],c=new Date(sd);
+  for(let i=0;i<STAGES.length;i++){
+    const s=STAGES[i],start=new Date(c),end=s.days>0?aWD(c,s.days):new Date(c);
+    t.push({...s,start,end,status:i<cur?"done":i===cur?"active":"pending"});
+    if(s.days>0)c=new Date(end);
+  }return t;
+}
+
+function studyDaysTotal(pid){
+  const st=S.studies[pid]||[];
+  return st.reduce((sum,sid)=>{
+    const d=S.studyDays[pid]&&S.studyDays[pid][sid]?parseInt(S.studyDays[pid][sid])||0:0;
+    return sum+d;
+  },0);
+}
+
+let DRAFT={};  // pending unsaved changes per project+stage
+let S={projects:[],log:[],notifs:[],nextId:1,checks:{},studies:{},studyDays:{},studyDates:{},studyDone:{},stageNotes:{},assignees:{},stageFiles:{},studyFiles:{},cityReview:{},users:[
+    {id:"erika",    name:"Erika",           email:"erika@colistudio.com",      role:"superadmin", cargo:"CEO",                   active:true, pass:"ColiAdmin2025!"},
+    {id:"yessica",  name:"Yessica Moreno",  email:"yessica@colistudio.com",    role:"superadmin", cargo:"Mgr. Permisos",         active:true, pass:"ColiPermisos2025!"},
+    {id:"rachel",   name:"Rachel La Rosa",  email:"rachel@colistudio.com",     role:"admin",      cargo:"Asist. Permisos",       active:true, pass:"ColiRachel2025!"},
+    {id:"isabel",   name:"Isabel",          email:"isabel@colistudio.com",     role:"admin",      cargo:"Arquitecto / Estructural",active:true,pass:"ColiIsabel2025!"},
+    {id:"rudy",     name:"Rudy",            email:"rudy@colistudio.com",       role:"proveedor",  cargo:"MEP + Manual J,S,D",    active:true, pass:"ColiRudy2025!"},
+    {id:"ramiro",   name:"Ramiro Guzman",   email:"ramiro@colistudio.com",     role:"ventas",     cargo:"Ejecutivo de Ventas",   active:true, pass:"ColiRamiro2025!"},
+    {id:"bryant",   name:"Bryant Mycael",   email:"bryant@colistudio.com",     role:"ventas",     cargo:"Ejecutivo de Ventas",   active:true, pass:"ColiBryant2025!"},
+    {id:"josepablo",name:"Dr. Jose Pablo",  email:"josepablo@colistudio.com",  role:"cfo",        cargo:"CFO",                   active:true, pass:"ColiCFO2025!"},
+  ],nextUserId:6};
+let CU=null; // current user
+let rTab="general";
+let charts={};
+let pendingComplete={pid:null,stageIdx:null};
+
+async function loadFromFirebase(){
+  if(!window.fbLoad)return false;
+  try{
+    const data=await window.fbLoad();
+    if(data&&data.projects&&data.projects.length){
+      // Merge firebase data into S
+      Object.assign(S,data);
+      // Also update localStorage
+      try{localStorage.setItem("coli-v5",JSON.stringify(S));}catch(e){}
+      console.log("Loaded from Firebase:",S.projects.length,"projects");
+      return true;
+    }
+  }catch(e){console.warn("Firebase load failed, using local:",e);}
+  return false;
+}
+
+function load(){
+  try{const r=localStorage.getItem("coli-v5");if(r)S=JSON.parse(r);}catch(e){}
+  ["projects","log","notifs"].forEach(k=>{if(!S[k])S[k]=[];});
+  ["checks","studies","studyDays","studyDates","studyDone","stageNotes","assignees","stageFiles","studyFiles","cityReview"].forEach(k=>{if(!S[k])S[k]={};});
+  if(!S.users||!S.users.length)S.users=[
+    {id:"erika",    name:"Erika",           email:"erika@colistudio.com",      role:"superadmin", cargo:"CEO",                   active:true, pass:"ColiAdmin2025!"},
+    {id:"yessica",  name:"Yessica Moreno",  email:"yessica@colistudio.com",    role:"superadmin", cargo:"Mgr. Permisos",         active:true, pass:"ColiPermisos2025!"},
+    {id:"rachel",   name:"Rachel La Rosa",  email:"rachel@colistudio.com",     role:"admin",      cargo:"Asist. Permisos",       active:true, pass:"ColiRachel2025!"},
+    {id:"isabel",   name:"Isabel",          email:"isabel@colistudio.com",     role:"admin",      cargo:"Arquitecto / Estructural",active:true,pass:"ColiIsabel2025!"},
+    {id:"rudy",     name:"Rudy",            email:"rudy@colistudio.com",       role:"proveedor",  cargo:"MEP + Manual J,S,D",    active:true, pass:"ColiRudy2025!"},
+    {id:"ramiro",   name:"Ramiro Guzman",   email:"ramiro@colistudio.com",     role:"ventas",     cargo:"Ejecutivo de Ventas",   active:true, pass:"ColiRamiro2025!"},
+    {id:"bryant",   name:"Bryant Mycael",   email:"bryant@colistudio.com",     role:"ventas",     cargo:"Ejecutivo de Ventas",   active:true, pass:"ColiBryant2025!"},
+    {id:"josepablo",name:"Dr. Jose Pablo",  email:"josepablo@colistudio.com",  role:"cfo",        cargo:"CFO",                   active:true, pass:"ColiCFO2025!"},
+  ];
+  if(!S.nextUserId)S.nextUserId=9;
+  if(!S.nextId)S.nextId=1;
+}
+function save(){
+  try{localStorage.setItem("coli-v5",JSON.stringify(S));}catch(e){}
+  // Sync to Firebase (debounced)
+  if(window._fbSaveTimer)clearTimeout(window._fbSaveTimer);
+  window._fbSaveTimer=setTimeout(()=>{
+    if(window.fbSave){
+      // Clean data for Firestore (remove undefined)
+      const clean=JSON.parse(JSON.stringify(S));
+      window.fbSave(clean).then(()=>{
+        showSyncIndicator("ok");
+      }).catch(()=>{
+        showSyncIndicator("err");
+      });
+    }
+  },800);
+}
+function showSyncIndicator(status){
+  const el=document.getElementById("sync-indicator");
+  if(!el)return;
+  if(status==="ok"){
+    el.innerHTML=`<i class="ti ti-cloud-check" style="font-size:13px"></i> Sincronizado`;
+    el.style.color="rgba(255,255,255,.5)";
+  } else if(status==="saving"){
+    el.innerHTML=`<i class="ti ti-cloud-upload" style="font-size:13px"></i> Guardando...`;
+    el.style.color="rgba(255,255,255,.4)";
+  } else {
+    el.innerHTML=`<i class="ti ti-cloud-off" style="font-size:13px"></i> Local`;
+    el.style.color="rgba(255,255,255,.3)";
+  }
+}
+function lg(msg,pid){S.log.unshift({ts:new Date().toISOString(),msg,pid});if(S.log.length>500)S.log=S.log.slice(0,500);}
+function ntf(msg,type,pid){S.notifs.unshift({ts:new Date().toISOString(),msg,type:type||"warn",read:false,pid});badge();}
+function badge(){const n=S.notifs.filter(x=>!x.read).length;const b=document.getElementById("notif-badge");b.textContent=n;b.style.display=n?"block":"none";}
+
+function pSt(p){
+  if(p.currentStage>=STAGES.length-1)return"done";
+  const tl=bTL(p.startDate,p.currentStage);
+  const a=tl[p.currentStage];if(!a)return"ok";
+  const d=ddf(now(),a.end);return d<0?"late":d<=2?"warn":"ok";
+}
+function pl(s){const m={done:["pill-ok","Completado"],late:["pill-danger","Atrasado"],warn:["pill-warn","En riesgo"],ok:["pill-info","A tiempo"]};const[c,l]=m[s]||["pill-gray","?"];return`<span class="pill ${c}">${l}</span>`;}
+function sIco(st,late){
+  if(st==="done")return`<div class="stage-icon icon-done"><i class="ti ti-check" style="font-size:13px"></i></div>`;
+  if(st==="active"&&late)return`<div class="stage-icon icon-late"><i class="ti ti-alert-triangle" style="font-size:12px"></i></div>`;
+  if(st==="active")return`<div class="stage-icon icon-active"><i class="ti ti-clock" style="font-size:13px"></i></div>`;
+  return`<div class="stage-icon icon-wait"><i class="ti ti-circle-dashed" style="font-size:13px"></i></div>`;
+}
+
+// Global search across all project fields
+function matchesSearch(p,q){
+  if(!q)return true;
+  const tl=bTL(p.startDate,p.currentStage);
+  const a=tl[p.currentStage];
+  const haystack=[
+    p.cliente,p.modelo,p.direccion||"",p.notas||"",p.vendedor||"",
+    a?a.name:"",a?a.resp:"",pSt(p),
+    (S.studies[p.id]||[]).map(sid=>{const st=STUDIES.find(x=>x.id===sid);return st?st.name:"";}).join(" "),
+  ].join(" ").toLowerCase();
+  return q.toLowerCase().split(" ").every(w=>haystack.includes(w));
+}
+
+function go(id){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById("sec-"+id).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  const m={dashboard:0,proyectos:1,reportes:2,usuarios:3};
+  if(m[id]!=null)document.querySelectorAll(".nav button")[m[id]].classList.add("active");
+  const ef=document.getElementById("f-etapa");
+  if(ef&&ef.options.length<=1)STAGES.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;ef.appendChild(o);});
+  if(id==="dashboard")rDash();
+  if(id==="proyectos")renderProys();
+  if(id==="reportes")rRep();
+  if(id==="usuarios"){renderUsers();}
+  if(id==="notifs")rNotifs();
+}
+
+function toggleFilters(){
+  const p=document.getElementById("filter-panel");
+  const b=document.getElementById("filter-toggle-btn");
+  p.classList.toggle("open");
+  b.classList.toggle("active-filter");
+}
+function clearFilters(){
+  ["f-estado","f-etapa","f-modelo","f-resp","f-vendedor"].forEach(id=>{document.getElementById(id).value="";});
+  document.getElementById("gsearch").value="";
+  renderProys();
+}
+
+function rDash(){
+  const p=S.projects;
+  const act=p.filter(x=>x.currentStage<STAGES.length-1).length;
+  const late=p.filter(x=>pSt(x)==="late").length,warn=p.filter(x=>pSt(x)==="warn").length,done=p.filter(x=>pSt(x)==="done").length;
+  document.getElementById("metrics-grid").innerHTML=`
+    <div class="metric"><div class="metric-label">Total activos</div><div class="metric-val blue">${act}</div></div>
+    <div class="metric"><div class="metric-label">A tiempo</div><div class="metric-val ok">${Math.max(0,act-late-warn)}</div></div>
+    <div class="metric"><div class="metric-label">En riesgo</div><div class="metric-val warn">${warn}</div></div>
+    <div class="metric"><div class="metric-label">Atrasados</div><div class="metric-val danger">${late}</div></div>
+    <div class="metric"><div class="metric-label">Completados</div><div class="metric-val">${done}</div></div>
+    <div class="metric"><div class="metric-label">Total</div><div class="metric-val">${p.length}</div></div>`;
+  const el=document.getElementById("dash-list");
+  if(!p.length){el.innerHTML=`<div class="empty-state">No hay proyectos. Crea el primero con el boton de arriba.</div>`;return;}
+  el.innerHTML=p.slice(0,10).map(x=>{
+    const tl=bTL(x.startDate,x.currentStage),pct=Math.round(x.currentStage/STAGES.length*100),st=pSt(x),a=tl[x.currentStage];
+    const fc=st==="late"?"#e24b4a":st==="warn"?"#ef9f27":"#639922";
+    const sc=(S.studies[x.id]||[]).length;
+    return`<div class="project-row" onclick="openP(${x.id})">
+      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">${esc(x.cliente)}</div>
+      <div style="font-size:11px;color:#888;margin-top:1px">${a?a.name:"Completado"} &middot; ${x.modelo.split("-")[0].trim()}${sc?` &middot; <span class="tag tag-study">${sc} estudio${sc>1?"s":""}</span>`:""}</div></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${fc}"></div></div>
+      <span style="font-size:11px;color:#aaa;min-width:28px;text-align:right">${pct}%</span>${pl(st)}</div>`;
+  }).join("");
+  const ae=document.getElementById("dash-alerts");
+  const urg=p.filter(x=>pSt(x)==="late"||pSt(x)==="warn");
+  if(!urg.length){ae.innerHTML=`<div style="padding:10px 0;font-size:13px;color:#3b6d11;display:flex;align-items:center;gap:6px"><i class="ti ti-circle-check"></i> Sin alertas pendientes</div>`;return;}
+  ae.innerHTML=urg.map(x=>{
+    const st=pSt(x),tl=bTL(x.startDate,x.currentStage),a=tl[x.currentStage],df=a?ddf(now(),a.end):0;
+    return`<div class="notif-item" onclick="openP(${x.id})" style="cursor:pointer">
+      <div class="notif-dot" style="background:${st==="late"?"#e24b4a":"#ef9f27"}"></div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500">${esc(x.cliente)}</div>
+      <div style="font-size:12px;color:#888">${a?a.name:""} &mdash; ${st==="late"?`${Math.abs(df)} dias de retraso`:`vence en ${df} dia${df!==1?"s":""}`}</div></div>${pl(st)}</div>`;
+  }).join("");
+}
+
+function renderProys(){
+  const q=document.getElementById("gsearch").value;
+  const fEst=document.getElementById("f-estado").value;
+  const fEtapa=document.getElementById("f-etapa").value;
+  const fMod=document.getElementById("f-modelo").value;
+  const fResp=document.getElementById("f-resp").value;
+  const fVend=document.getElementById("f-vendedor").value;
+  let ps=S.projects.filter(x=>matchesSearch(x,q));
+  if(fEst)ps=ps.filter(x=>pSt(x)===fEst);
+  if(fEtapa)ps=ps.filter(x=>STAGES[x.currentStage]&&STAGES[x.currentStage].id===fEtapa);
+  if(fMod)ps=ps.filter(x=>x.modelo.includes(fMod));
+  if(fResp)ps=ps.filter(x=>{const a=STAGES[x.currentStage];return a&&a.resp.includes(fResp);});
+  if(fVend)ps=ps.filter(x=>x.vendedor===fVend);
+  const el=document.getElementById("proyectos-list");
+  const tot=`<div style="font-size:12px;color:#888;margin-bottom:8px">${ps.length} proyecto${ps.length!==1?"s":""} encontrado${ps.length!==1?"s":""}</div>`;
+  if(!ps.length){el.innerHTML=tot+`<div class="empty-state">No hay proyectos que mostrar.</div>`;return;}
+  el.innerHTML=tot+ps.map(x=>{
+    const tl=bTL(x.startDate,x.currentStage),st=pSt(x),a=tl[x.currentStage];
+    const sc=(S.studies[x.id]||[]).length;
+    return`<div class="project-row" onclick="openP(${x.id})">
+      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">${esc(x.cliente)}</div>
+      <div style="font-size:11px;color:#888">${x.modelo.split("-")[0].trim()} &middot; ${esc(x.direccion||"Sin direccion")}</div>
+      <div style="font-size:11px;color:#bbb;margin-top:1px">Etapa: ${a?a.name:"Completado"} &middot; ${a?a.resp:""}${sc?` &middot; <span class="tag tag-study">${sc} estudio${sc>1?"s":""}</span>`:""}</div></div>
+      <div style="text-align:right;flex-shrink:0">${pl(st)}<div style="font-size:11px;color:#bbb;margin-top:4px">Inicio: ${fd(x.startDate)}${x.vendedor?` &middot; ${esc(x.vendedor)}`:""}</div></div></div>`;
+  }).join("");
+}
+
+function openP(id){
+  const p=S.projects.find(x=>x.id===id);if(!p)return;
+  document.getElementById("detail-bc").textContent=p.cliente;
+  const tl=bTL(p.startDate,p.currentStage),st=pSt(p);
+  const pct=Math.round(p.currentStage/STAGES.length*100);
+  const aS=tl[p.currentStage];
+  const totD=STAGES.reduce((a,s)=>a+s.days,0)+studyDaysTotal(id);
+  const elpD=p.currentStage>0?STAGES.slice(0,p.currentStage).reduce((a,s)=>a+s.days,0):0;
+  const activeSts=S.studies[id]||[];
+  const cks=S.checks[id]||{};
+
+  // Build stages HTML with inline checklist
+  const stH=tl.map((s,i)=>{
+    const late=s.status==="active"&&ddf(now(),s.end)<0;
+    let cls=s.status==="active"?(late?"late-stage":"active-stage"):s.status==="done"?"done-stage":"";
+    const dl=s.status==="done"?"Completada":s.status==="active"?`Limite: ${fd(s.end)}`:`Est: ${fd(s.start)} - ${fd(s.end)}`;
+    const isA=s.status==="active"&&i===p.currentStage;
+    const canR=i===p.currentStage&&p.currentStage>0;
+    const ckDone=s.checks.filter(c=>cks[c.id]).length;
+    const ckTotal=s.checks.length;
+    const ckBodyId=`sb-${id}-${i}`;
+    const ckHtml=s.checks.map(c=>`<div class="ck-item">
+      <input type="checkbox" id="sck-${id}-${c.id}" ${cks[c.id]?"checked":""} onchange="tCK(${id},'${c.id}',this.checked,${i})">
+      <label for="sck-${id}-${c.id}" class="${cks[c.id]?"checked":""}">${c.lbl}</label>
+      <span class="ck-resp">${c.resp}</span>
+    </div>`).join("");
+    const stageNote=S.stageNotes[id]&&S.stageNotes[id][s.id];
+    const notesHtml=stageNote
+      ?`<div class="stage-notes-area"><div class="stage-notes-label"><i class="ti ti-notes" style="vertical-align:-1px"></i> Nota de cierre</div><div class="stage-notes-text">${esc(stageNote)}</div></div>`
+      :"";
+    const linksHtml=s.links&&s.links.length
+      ?`<div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 8px 50px;background:#f0f7fd;border-top:1px solid #e5e5e0">`+s.links.map(l=>`<a href="${l.url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:${l.color};background:#fff;border:1px solid ${l.color}44;border-radius:6px;padding:4px 9px;text-decoration:none"><i class="ti ${l.icon}" style="font-size:12px"></i>${l.label}</a>`).join("")+`</div>`
+      :"";
+    const assignList=(S.assignees[id]||{})[i]||[];
+    const assignPreview=`<div id="asgn-prev-${id}-${i}" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${assignList.map(n=>`<span style="font-size:10px;background:#e6f1fb;color:#185fa5;padding:2px 7px;border-radius:10px">${esc(n)}</span>`).join("")}</div>`;
+    return`<div class="stage-item ${cls}" id="si-${id}-${i}">
+      <div class="stage-header">
+        ${sIco(s.status,late)}
+        <div class="stage-info">
+          <div class="stage-name">${s.name}</div>
+          <div class="stage-detail">${s.resp} &middot; ${s.ext?"Externo":"Interno"} &middot; ${s.days>0?s.days+" dias hab.":"Evento"}</div>
+          <div class="stage-desc">${s.desc}</div>
+          ${assignPreview}
+        </div>
+        <div class="stage-right">
+          <div class="stage-date">${dl}</div>
+          <div class="stage-actions">
+            <button class="action-btn expand-ck" onclick="togStageBody('${ckBodyId}')">
+              <i class="ti ti-checklist"></i> <span id="ck-cnt-${id}-${i}">${ckDone}/${ckTotal}</span>
+            </button>
+            <button class="action-btn" id="save-btn-${id}-${i}" style="border-color:#8ec95a;color:#3b6d11;background:#eaf3de;font-size:11px;display:none" onclick="saveStage(${id},${i},event)"><i class="ti ti-device-floppy"></i> Guardar</button>
+            <button class="action-btn" id="notify-btn-${id}-${i}" style="border-color:#185fa5;color:#185fa5;background:#e6f1fb;font-size:11px;display:none" onclick="notifyStage(${id},${i},event)"><i class="ti ti-bell-ringing"></i> Notificar</button>
+            ${canR?`<button class="action-btn revert" onclick="rvt(${p.id},event)" title="Revertir etapa"><i class="ti ti-arrow-back-up"></i></button>`:""}
+            ${isA?`<button class="action-btn advance" onclick="openComplete(${p.id},${i},event)"><i class="ti ti-check"></i> Completar</button>`:""}
+          </div>
+        </div>
+      </div>
+      ${linksHtml}
+      <div class="stage-body" id="${ckBodyId}">
+        <div class="stage-ck">${ckHtml}</div>
+        <div style="padding:8px 14px 6px 50px;background:#f9f9f7;border-top:1px solid #f0f0ec">
+          <div style="font-size:11px;color:#888;margin-bottom:4px"><i class="ti ti-user-check" style="vertical-align:-1px"></i> Asignados a esta etapa</div>
+          <div class="assign-row" id="asgn-${id}-${i}"></div>
+          <div style="margin-top:6px;display:flex;align-items:center;gap:6px">
+            <select class="assign-sel" id="asgn-sel-${id}-${i}">
+              <option value="">+ Asignar persona...</option>
+              <option>Yessica Moreno</option><option>Rachel La Rosa</option>
+              <option>Isabel</option><option>Rudy</option>
+              <option>Ramiro Guzman</option><option>Bryant Mycael</option>
+              <option>Dr. Jose Pablo</option><option>Erika</option>
+            </select>
+            <button class="action-btn" onclick="addAssignee(${id},${i})" style="font-size:11px"><i class="ti ti-user-plus"></i> Asignar</button>
+          </div>
+        </div>
+        <div style="padding:8px 14px 10px 50px;background:#fff;border-top:1px solid #f0f0ec">
+          <div style="font-size:11px;color:#888;margin-bottom:4px"><i class="ti ti-paperclip" style="vertical-align:-1px"></i> Documentos adjuntos</div>
+          <div class="file-list" id="files-${id}-${i}"></div>
+          <div class="file-upload-area">
+            <input type="file" multiple onchange="handleFiles(${id},${i},this)">
+            <i class="ti ti-upload" style="font-size:16px;display:block;margin-bottom:3px"></i>
+            Click o arrastra archivos aqui
+          </div>
+          <div style="font-size:10px;color:#bbb;margin-top:4px;text-align:center">Los archivos se guardan localmente. Con Firebase se compartiran entre todo el equipo.</div>
+        </div>
+        ${notesHtml}
+      </div>
+    </div>`;
+  }).join("");
+
+  // Studies
+  const studyH=STUDIES.map(st=>{
+    const isOn=activeSts.includes(st.id);
+    const reqDate=(S.studyDates[id]||{})[st.id];
+    const isDone=(S.studyDone[id]||{})[st.id];
+    const days=(S.studyDays[id]||{})[st.id]||"";
+    return`<div class="study-card ${isOn?"active-study":""}" id="stc-${id}-${st.id}">
+      <div class="study-top">
+        <span class="study-name"><i class="ti ${st.icon}" style="font-size:13px"></i>${st.name}</span>
+        <button class="toggle-btn ${isOn?"on":""}" onclick="togStudy(${id},'${st.id}',this)"></button>
+      </div>
+      <div class="study-desc">${st.desc}</div>
+      <div class="study-when">${st.when}</div>
+      <div class="study-meta ${isOn?"show":""}" id="stm-${id}-${st.id}">
+        <div class="study-meta-row"><span class="study-meta-label">Solicitado:</span>${reqDate?fd(reqDate):"—"}</div>
+        <div class="study-meta-row">
+          <span class="study-meta-label">Duracion:</span>
+          <input class="study-days-input" type="number" min="0" max="90" placeholder="dias" value="${esc(days)}"
+            onchange="setStudyDays(${id},'${st.id}',this.value)" title="Dias habiles estimados para este estudio">
+          <span style="font-size:11px;color:#888">dias hab.</span>
+        </div>
+        <div class="study-meta-row">
+          <button class="study-done-btn ${isDone?"completed":""}" onclick="togStudyDone(${id},'${st.id}',this)">
+            ${isDone?`<i class="ti ti-check"></i> Completado`:`<i class="ti ti-circle"></i> Marcar completado`}
+          </button>
+          ${isDone&&(S.studyDone[id]||{})[st.id+"_date"]?`<span style="font-size:10px;color:#aaa">${fd((S.studyDone[id]||{})[st.id+"_date"])}</span>`:""}
+        </div>
+        <div style="border-top:1px solid #e5e5e0;padding-top:6px">
+          <div style="font-size:10px;color:#888;margin-bottom:4px"><i class="ti ti-paperclip" style="vertical-align:-1px"></i> Archivos del estudio</div>
+          <div class="file-list" id="stf-${id}-${st.id}"></div>
+          <div class="file-upload-area" style="padding:6px 10px;margin-top:4px">
+            <input type="file" multiple onchange="handleStudyFiles(${id},'${st.id}',this)">
+            <span style="font-size:11px"><i class="ti ti-upload" style="vertical-align:-1px"></i> Subir archivo</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("detail-content").innerHTML=`
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-header">
+        <div><div class="card-title" style="font-size:16px">${esc(p.cliente)}</div>
+        <div class="card-sub">${esc(p.modelo)} &middot; ${esc(p.direccion||"Sin direccion")}${p.vendedor?` &middot; ${esc(p.vendedor)}`:""}</div></div>
+        <div style="display:flex;align-items:center;gap:8px">${pl(st)}
+          <button class="btn" onclick="openReport(${p.id})" style="font-size:12px;border-color:#185fa5;color:#185fa5"><i class="ti ti-file-analytics"></i> Reporte</button>
+          <button class="btn" onclick="openEditDrive(${p.id})" style="font-size:11px;border-color:#185fa5;color:#185fa5" title="Editar link Google Drive"><i class="ti ti-brand-google-drive"></i></button>
+          <button class="btn btn-danger" onclick="delP(${p.id})" style="font-size:11px;padding:4px 8px"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+      <div class="metrics" style="margin-bottom:0">
+        <div class="metric"><div class="metric-label">Progreso</div><div class="metric-val">${pct}%</div></div>
+        <div class="metric"><div class="metric-label">Etapa actual</div><div class="metric-val" style="font-size:12px;line-height:1.3">${aS?aS.name:"Completado"}</div></div>
+        <div class="metric"><div class="metric-label">Dias estimados</div><div class="metric-val" id="totd-${id}">${totD}</div></div>
+        <div class="metric"><div class="metric-label">Dias completados</div><div class="metric-val">${elpD}</div></div>
+        <div class="metric"><div class="metric-label">Estudios activos</div><div class="metric-val blue">${activeSts.length}</div></div>
+      </div>
+      ${p.notas?`<div style="margin-top:10px;padding:8px 10px;background:#f9f9f7;border-radius:8px;font-size:12px;color:#666"><i class="ti ti-notes" style="vertical-align:-2px"></i> ${esc(p.notas)}</div>`:""}
+      ${p.drive?`<div style="margin-top:8px;padding:8px 10px;background:#e6f1fb;border-radius:8px;font-size:12px;display:flex;align-items:center;gap:6px">
+        <i class="ti ti-brand-google-drive" style="font-size:15px;color:#185fa5;flex-shrink:0"></i>
+        <span style="color:#185fa5;font-weight:500">Carpeta del proyecto:</span>
+        <a href="${esc(p.drive)}" target="_blank" rel="noopener" style="color:#185fa5;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(p.drive)}</a>
+        <a href="${esc(p.drive)}" target="_blank" rel="noopener" style="background:#185fa5;color:#fff;border-radius:5px;padding:3px 8px;font-size:11px;text-decoration:none;flex-shrink:0;white-space:nowrap"><i class="ti ti-external-link"></i> Abrir</a>
+      </div>`:""}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Etapas del permiso</div>
+      <div class="card-sub">Click en <i class="ti ti-checklist" style="font-size:12px;vertical-align:-1px"></i> para expandir checklist &middot; Inicio: ${ff(p.startDate)}</div></div>
+      <div class="stage-list">${stH}</div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-header">
+        <div><div class="card-title"><i class="ti ti-flask" style="color:#6b21a8;vertical-align:-2px"></i> Estudios opcionales</div>
+        <div class="card-sub">Activa segun caracteristicas del lote &middot; Los dias se suman al estimado total</div></div>
+        ${activeSts.length?`<span class="pill pill-purple">${activeSts.length} activo${activeSts.length>1?"s":""}</span>`:""}
+      </div>
+      <div class="studies-grid">${studyH}</div>
+    </div>
+    <div class="card" style="margin-top:12px" id="city-review-card-${id}">
+      <div class="card-header">
+        <div><div class="card-title"><i class="ti ti-building-skyscraper" style="color:#185fa5;vertical-align:-2px"></i> Revision de la ciudad — Phoenix</div>
+        <div class="card-sub">Seguimiento por departamento &middot; Redlines, correcciones y aprobaciones</div></div>
+      </div>
+      <div id="city-review-body-${id}"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-header"><div class="card-title"><i class="ti ti-notes" style="vertical-align:-2px"></i> Bitacora del proyecto</div></div>
+      ${S.log.filter(l=>l.pid===id).slice(0,30).map(l=>`<div class="report-row"><span class="report-time">${ft(l.ts)}</span><span>${esc(l.msg)}</span></div>`).join("")
+        ||`<div class="empty-state" style="padding:14px 0">Sin acciones aun.</div>`}
+    </div>`;
+  go("proyecto-detail");
+  // render assignees and files for all stages
+  const tlR=bTL(p.startDate,p.currentStage);
+  tlR.forEach((_,i)=>{renderAssignees(id,i);renderFiles(id,i);});
+  STUDIES.forEach(st=>{renderStudyFiles(id,st.id);});
+  renderCityReview(id);
+}
+
+function togStageBody(id){const el=document.getElementById(id);if(el)el.classList.toggle("open");}
+
+function tCK(pid,cid,val,stageIdx){
+  // Write to draft first, not directly to S
+  const dk=pid+"-"+stageIdx;
+  if(!DRAFT[dk])DRAFT[dk]={checks:{}};
+  if(!DRAFT[dk].checks)DRAFT[dk].checks={};
+  DRAFT[dk].checks[cid]=val;
+  markDirty(pid,stageIdx);
+  // Update UI immediately for visual feedback
+  document.querySelectorAll(`label[for="sck-${pid}-${cid}"]`).forEach(l=>l.className=val?"checked":"");
+  if(stageIdx!=null){
+    const s=STAGES[stageIdx];if(!s)return;
+    const dk=pid+"-"+stageIdx;
+    const merged=Object.assign({},S.checks[pid]||{},(DRAFT[dk]||{}).checks||{});
+    const dn=s.checks.filter(c=>merged[c.id]).length;
+    const cnt=document.getElementById(`ck-cnt-${pid}-${stageIdx}`);
+    if(cnt)cnt.textContent=`${dn}/${s.checks.length}`;
+  }
+}
+
+function openComplete(pid,idx,e){
+  e.stopPropagation();
+  const s=STAGES[idx];if(!s)return;
+  pendingComplete={pid,idx};
+  document.getElementById("complete-title").textContent=`Completar: ${s.name}`;
+  document.getElementById("complete-sub").textContent=`Responsable: ${s.resp}. Agrega notas de cierre si aplica.`;
+  document.getElementById("complete-notes").value="";
+  document.getElementById("complete-modal").classList.add("open");
+  document.getElementById("complete-confirm-btn").onclick=confirmComplete;
+}
+function closeComplete(){document.getElementById("complete-modal").classList.remove("open");pendingComplete={pid:null,idx:null};}
+function closeCompleteBg(e){if(e.target===document.getElementById("complete-modal"))closeComplete();}
+function confirmComplete(){
+  const{pid,idx}=pendingComplete;if(!pid)return;
+  const p=S.projects.find(x=>x.id===pid);if(!p)return;
+  const notes=document.getElementById("complete-notes").value.trim();
+  const s=STAGES[p.currentStage];
+  if(notes){
+    if(!S.stageNotes[pid])S.stageNotes[pid]={};
+    S.stageNotes[pid][s.id]=notes;
+  }
+  p.currentStage++;
+  const next=STAGES[p.currentStage];
+  lg(`Etapa "${s.name}" completada.${notes?" Nota: "+notes:""}`,pid);
+  if(p.currentStage<STAGES.length-1){
+    lg(`Iniciada: "${next.name}" - ${next.resp}.`,pid);
+    ntf(`${p.cliente}: nueva etapa - ${next.name} (${next.resp})`,"info",pid);
+  } else {
+    lg("Permiso aprobado. Proyecto completado.",pid);
+    ntf(`${p.cliente}: permiso aprobado.`,"ok",pid);
+  }
+  save();closeComplete();openP(pid);
+}
+
+function rvt(id,e){e.stopPropagation();
+  const p=S.projects.find(x=>x.id===id);if(!p||p.currentStage<=0)return;
+  if(!confirm("Regresar a la etapa anterior?"))return;
+  const prev=STAGES[p.currentStage];p.currentStage--;const rev=STAGES[p.currentStage];
+  lg(`Etapa "${prev.name}" revertida a "${rev.name}".`,id);
+  ntf(`${p.cliente}: etapa revertida a "${rev.name}"`,"warn",id);
+  save();openP(id);}
+
+function delP(id){if(!confirm("Eliminar este proyecto?"))return;
+  S.projects=S.projects.filter(x=>x.id!==id);
+  delete S.checks[id];delete S.studies[id];delete S.studyDays[id];delete S.studyDates[id];delete S.studyDone[id];delete S.stageNotes[id];
+  lg("Proyecto eliminado.",null);save();go("proyectos");}
+
+function togStudy(pid,sid,btn){
+  if(!S.studies[pid])S.studies[pid]=[];
+  const idx=S.studies[pid].indexOf(sid);
+  const meta=document.getElementById(`stm-${pid}-${sid}`);
+  const card=document.getElementById(`stc-${pid}-${sid}`);
+  if(idx>=0){
+    S.studies[pid].splice(idx,1);btn.classList.remove("on");
+    if(card)card.classList.remove("active-study");if(meta)meta.classList.remove("show");
+    const st=STUDIES.find(s=>s.id===sid);lg(`Estudio desactivado: ${st?st.name:sid}.`,pid);
+  } else {
+    S.studies[pid].push(sid);btn.classList.add("on");
+    if(card)card.classList.add("active-study");if(meta)meta.classList.add("show");
+    if(!S.studyDates[pid])S.studyDates[pid]={};
+    S.studyDates[pid][sid]=new Date().toISOString();
+    const st=STUDIES.find(s=>s.id===sid);lg(`Estudio activado: ${st?st.name:sid}. Fecha solicitud: ${fd(new Date())}.`,pid);
+    ntf(`${S.projects.find(x=>x.id===pid)?.cliente}: estudio activado - ${st?st.name:sid}`,"info",pid);
+  }
+  save();
+  const totEl=document.getElementById(`totd-${pid}`);
+  if(totEl)totEl.textContent=STAGES.reduce((a,s)=>a+s.days,0)+studyDaysTotal(pid);
+}
+function saveStudyDays(pid,sid){
+  const inp=document.getElementById(`sd-${pid}-${sid}`);
+  if(!inp)return;
+  const val=parseInt(inp.value)||0;
+  if(!S.studyDays[pid])S.studyDays[pid]={};
+  S.studyDays[pid][sid]=val;
+  save();
+  const totEl=document.getElementById(`totd-${pid}`);
+  if(totEl)totEl.textContent=STAGES.reduce((a,s)=>a+s.days,0)+studyDaysTotal(pid);
+  inp.style.borderColor='#639922';
+  setTimeout(()=>{inp.style.borderColor='';},1200);
+  const st=STUDIES.find(s=>s.id===sid);
+  lg(`Estudio "${st?st.name:sid}": duracion actualizada a ${val} dias.`,pid);
+}
+function setStudyDays(pid,sid,val){
+  if(!S.studyDays[pid])S.studyDays[pid]={};
+  S.studyDays[pid][sid]=parseInt(val)||0;
+  save();
+  const totEl=document.getElementById(`totd-${pid}`);
+  if(totEl)totEl.textContent=STAGES.reduce((a,s)=>a+s.days,0)+studyDaysTotal(pid);
+}
+function togStudyDone(pid,sid,btn){
+  if(!S.studyDone[pid])S.studyDone[pid]={};
+  const cur=S.studyDone[pid][sid];
+  S.studyDone[pid][sid]=!cur;
+  if(!cur)S.studyDone[pid][sid+"_date"]=new Date().toISOString();
+  btn.className="study-done-btn"+(!cur?" completed":"");
+  btn.innerHTML=!cur?`<i class="ti ti-check"></i> Completado`:`<i class="ti ti-circle"></i> Marcar completado`;
+  const st=STUDIES.find(s=>s.id===sid);
+  lg(`Estudio "${st?st.name:sid}" marcado como ${!cur?"completado":"pendiente"}.`,pid);
+  save();
+}
+
+// Reports
+function setRT(tab,btn){rTab=tab;document.querySelectorAll(".rtab").forEach(b=>b.classList.remove("active"));btn.classList.add("active");rRep();}
+
+function destroyCharts(){Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});charts={};}
+
+function rRep(){
+  destroyCharts();
+  const el=document.getElementById("reportes-content");const p=S.projects;
+  if(rTab==="general"){
+    const fSt=document.getElementById("rg-estado")?document.getElementById("rg-estado").value:"";
+    const fFrom=document.getElementById("rg-from")?document.getElementById("rg-from").value:"";
+    const fTo=document.getElementById("rg-to")?document.getElementById("rg-to").value:"";
+    let fp=p;
+    if(fSt)fp=fp.filter(x=>pSt(x)===fSt);
+    if(fFrom)fp=fp.filter(x=>new Date(x.startDate)>=new Date(fFrom));
+    if(fTo)fp=fp.filter(x=>new Date(x.startDate)<=new Date(fTo));
+    const tot=fp.length,act=fp.filter(x=>x.currentStage<STAGES.length-1).length;
+    const late=fp.filter(x=>pSt(x)==="late").length,warn=fp.filter(x=>pSt(x)==="warn").length;
+    const done=fp.filter(x=>pSt(x)==="done").length,ontime=Math.max(0,act-late-warn);
+    // ── Redlines analysis ──────────────────────────────────────────
+    const redlinesByDept={};
+    CITY_DEPTS.forEach(d=>{
+      let cnt=0;
+      fp.forEach(x=>{
+        const dd=(S.cityReview[x.id]||{})[d.id];
+        if(dd&&dd.status==="redlines")cnt++;
+        if(dd&&dd.items)cnt+=Object.values(dd.items).filter(i=>i.checked).length;
+      });
+      if(cnt>0)redlinesByDept[d.name]=cnt;
+    });
+    // ── Late projects ───────────────────────────────────────────────
+    const lateProjs=fp.filter(x=>pSt(x)==="late").map(x=>{
+      const tl=bTL(x.startDate,x.currentStage),a=tl[x.currentStage];
+      return{...x,stageName:a?a.name:"",daysLate:a?Math.abs(ddf(now(),a.end)):0,resp:a?a.resp:""};
+    }).sort((a,b)=>b.daysLate-a.daysLate);
+    // ── Vendor stats ────────────────────────────────────────────────
+    const vendorStats={};
+    fp.forEach(x=>{const v=x.vendedor||"Sin asignar";if(!vendorStats[v])vendorStats[v]=0;vendorStats[v]++;});
+    // ── Stage distribution ──────────────────────────────────────────
+    const stageDist=STAGES.map(s=>({name:s.name,count:fp.filter(x=>STAGES[x.currentStage]&&STAGES[x.currentStage].id===s.id).length})).filter(x=>x.count>0);
+    const stC={done:"#3b6d11",late:"#a32d2d",warn:"#854f0b",ok:"#185fa5"};
+    const stL={done:"Completado",late:"Atrasado",warn:"En riesgo",ok:"A tiempo"};
+
+    el.innerHTML=`
+      <div style="background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span style="font-size:12px;color:#888;font-weight:500"><i class="ti ti-filter" style="font-size:13px;vertical-align:-2px"></i> Filtrar:</span>
+        <select class="filter-sel" id="rg-estado" onchange="rRep()">
+          <option value="">Todos los estados</option>
+          <option value="ok">A tiempo</option><option value="warn">En riesgo</option>
+          <option value="late">Atrasado</option><option value="done">Completado</option>
+        </select>
+        <span style="font-size:12px;color:#888">Desde</span>
+        <input type="date" id="rg-from" style="font-size:12px;padding:5px 8px;border:1px solid #d0d0ca;border-radius:7px;font-family:inherit" onchange="rRep()">
+        <span style="font-size:12px;color:#888">Hasta</span>
+        <input type="date" id="rg-to" style="font-size:12px;padding:5px 8px;border:1px solid #d0d0ca;border-radius:7px;font-family:inherit" onchange="rRep()">
+        <button class="btn" onclick="clearRGFilters()" style="font-size:11px"><i class="ti ti-x"></i> Limpiar</button>
+        <button class="export-btn" style="margin-left:auto;background:#0a1f3c;color:#fff;border-color:#0a1f3c" onclick="downloadGeneralReport()"><i class="ti ti-download"></i> Descargar PDF</button>
+      </div>
+
+      <div id="general-report-content">
+
+      <!-- KPIs -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:14px">
+        ${[["Total",tot,"#0a1f3c"],["Activos",act,"#185fa5"],["A tiempo",ontime,"#3b6d11"],["En riesgo",warn,"#854f0b"],["Atrasados",late,"#a32d2d"],["Completados",done,"#3b6d11"]].map(([l,v,c])=>`
+          <div style="background:#fff;border:1px solid #e5e5e0;border-radius:8px;padding:12px 10px;text-align:center">
+            <div style="font-size:10px;color:#888;margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px">${l}</div>
+            <div style="font-size:24px;font-weight:600;color:${c}">${v}</div>
+          </div>`).join("")}
+      </div>
+
+      <!-- Charts row -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div style="background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:14px">
+          <div style="font-size:12px;font-weight:500;color:#1a1a18;margin-bottom:10px">Estado de proyectos</div>
+          <canvas id="rg-chart-estado" style="max-height:180px"></canvas>
+        </div>
+        <div style="background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:14px">
+          <div style="font-size:12px;font-weight:500;color:#1a1a18;margin-bottom:10px">Proyectos por etapa</div>
+          <canvas id="rg-chart-etapa" style="max-height:180px"></canvas>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div style="background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:14px">
+          <div style="font-size:12px;font-weight:500;color:#1a1a18;margin-bottom:10px">Ventas por ejecutivo</div>
+          <canvas id="rg-chart-vendor" style="max-height:180px"></canvas>
+        </div>
+        <div style="background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:14px">
+          <div style="font-size:12px;font-weight:500;color:#1a1a18;margin-bottom:10px">Redlines por departamento ciudad</div>
+          <canvas id="rg-chart-redlines" style="max-height:180px"></canvas>
+        </div>
+      </div>
+
+      <!-- Analysis -->
+      <div style="background:#e6f1fb;border-left:3px solid #185fa5;border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:14px" id="rg-analysis"></div>
+
+      <!-- Late projects -->
+      ${lateProjs.length?`
+      <div style="background:#fff;border:1px solid #f09595;border-radius:10px;padding:14px;margin-bottom:14px">
+        <div style="font-size:12px;font-weight:500;color:#a32d2d;margin-bottom:10px;display:flex;align-items:center;gap:5px">
+          <i class="ti ti-alert-triangle" style="font-size:14px"></i> Proyectos atrasados (${lateProjs.length})
+        </div>
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:#fef6f6;border-bottom:1px solid #f09595">
+            ${["Cliente","Etapa","Responsable","Dias de retraso"].map(h=>`<th style="padding:6px 10px;text-align:left;font-size:10px;color:#a32d2d;font-weight:500">${h}</th>`).join("")}
+          </tr></thead>
+          <tbody>${lateProjs.map(x=>`<tr style="border-bottom:1px solid #f0f0ec;cursor:pointer" onclick="openPFromReport(${x.id})">
+            <td style="padding:7px 10px;font-size:12px;font-weight:500">${esc(x.cliente)}</td>
+            <td style="padding:7px 10px;font-size:11px;color:#444">${x.stageName}</td>
+            <td style="padding:7px 10px;font-size:11px;color:#888">${x.resp}</td>
+            <td style="padding:7px 10px;font-size:12px;font-weight:600;color:#a32d2d">${x.daysLate} dia${x.daysLate!==1?"s":""}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+      </div>`:""}
+
+      <!-- Redlines table -->
+      ${Object.keys(redlinesByDept).length?`
+      <div style="background:#fff;border:1px solid #fac775;border-radius:10px;padding:14px;margin-bottom:14px">
+        <div style="font-size:12px;font-weight:500;color:#854f0b;margin-bottom:10px;display:flex;align-items:center;gap:5px">
+          <i class="ti ti-alert-circle" style="font-size:14px"></i> Redlines frecuentes por departamento
+        </div>
+        ${Object.entries(redlinesByDept).sort((a,b)=>b[1]-a[1]).map(([name,cnt])=>{
+          const max=Math.max(...Object.values(redlinesByDept));
+          const pct=Math.round(cnt/max*100);
+          return`<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #f5f5f3;font-size:12px">
+            <span style="min-width:160px;color:#444">${name}</span>
+            <div style="flex:1;height:6px;background:#f0f0ec;border-radius:3px;overflow:hidden">
+              <div style="width:${pct}%;height:100%;background:#ef9f27;border-radius:3px"></div>
+            </div>
+            <span style="min-width:20px;text-align:right;color:#854f0b;font-weight:500">${cnt}</span>
+          </div>`;
+        }).join("")}
+      </div>`:""}
+
+      <!-- All projects table -->
+      <div style="background:#fff;border:1px solid #e5e5e0;border-radius:10px;overflow:hidden;margin-bottom:14px">
+        <div style="padding:10px 14px;border-bottom:1px solid #e5e5e0;font-size:12px;font-weight:500;color:#1a1a18;display:flex;align-items:center;justify-content:space-between">
+          <span><i class="ti ti-table" style="font-size:14px;vertical-align:-2px;color:#185fa5"></i> Todos los proyectos del periodo</span>
+          <span style="font-size:11px;color:#888">${fp.length} proyecto${fp.length!==1?"s":""}</span>
+        </div>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:700px">
+          <thead><tr style="background:#f5f5f3;border-bottom:2px solid #e5e5e0">
+            ${["Cliente","Modelo","Direccion","Vendedor","Inicio","Etapa actual","Resp.","Progreso","Estado"].map(hh=>`<th style="padding:7px 10px;text-align:left;font-size:10px;color:#888;font-weight:500;white-space:nowrap">${hh}</th>`).join("")}
+          </tr></thead>
+          <tbody>${fp.map(x=>{
+            const tl=bTL(x.startDate,x.currentStage),st=pSt(x),a=tl[x.currentStage];
+            const pct=Math.round(x.currentStage/STAGES.length*100);
+            return`<tr style="border-bottom:1px solid #f0f0ec;cursor:pointer" onclick="openPFromReport(${x.id})">
+              <td style="padding:7px 10px;font-size:12px;font-weight:500">${esc(x.cliente)}</td>
+              <td style="padding:7px 10px;font-size:11px;color:#888">${x.modelo.split("-")[0].trim()}</td>
+              <td style="padding:7px 10px;font-size:11px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.direccion||"—")}</td>
+              <td style="padding:7px 10px;font-size:11px;color:#888">${esc(x.vendedor||"—")}</td>
+              <td style="padding:7px 10px;font-size:11px;color:#888;white-space:nowrap">${fd(x.startDate)}</td>
+              <td style="padding:7px 10px;font-size:11px;color:#444">${a?a.name:"Completado"}</td>
+              <td style="padding:7px 10px;font-size:11px;color:#888">${a?a.resp:"—"}</td>
+              <td style="padding:7px 10px;min-width:70px">
+                <div style="display:flex;align-items:center;gap:4px">
+                  <div style="flex:1;height:4px;background:#f0f0ec;border-radius:2px;overflow:hidden">
+                    <div style="width:${pct}%;height:100%;background:${stC[st]};border-radius:2px"></div>
+                  </div>
+                  <span style="font-size:10px;color:#888">${pct}%</span>
+                </div>
+              </td>
+              <td style="padding:7px 10px"><span style="font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px;background:${stC[st]}15;color:${stC[st]};border:1px solid ${stC[st]}33">${stL[st]}</span></td>
+            </tr>`;
+          }).join("")}
+          ${fp.length===0?`<tr><td colspan="9" style="padding:24px;text-align:center;color:#aaa;font-size:13px">No hay proyectos con los filtros aplicados.</td></tr>`:""}
+          </tbody>
+        </table>
+        </div>
+      </div>
+      </div>`;
+    setTimeout(()=>{
+      // Restore filters
+      if(fSt){const e=document.getElementById("rg-estado");if(e)e.value=fSt;}
+      if(fFrom){const e=document.getElementById("rg-from");if(e)e.value=fFrom;}
+      if(fTo){const e=document.getElementById("rg-to");if(e)e.value=fTo;}
+
+      // Analysis
+      const an=[];
+      if(tot===0){an.push("No hay proyectos que coincidan con los filtros aplicados.");}
+      else{
+        an.push(tot+" proyecto"+(tot!==1?"s":"")+" en el reporte. "+act+" activo"+(act!==1?"s":"")+" y "+done+" completado"+(done!==1?"s":"")+".");
+        if(late>0)an.push(late+" proyecto"+(late!==1?"s":"")+" presenta"+(late===1?"":"n")+" retraso. Se requiere atencion inmediata.");
+        if(warn>0)an.push(warn+" proyecto"+(warn!==1?"s":"")+" esta"+(warn===1?"":"n")+" en riesgo de retraso en los proximos 2 dias habiles.");
+        if(late===0&&warn===0&&act>0)an.push("Todos los proyectos activos avanzan dentro del tiempo estimado. Buen ritmo.");
+        const stageCounts=STAGES.map((s,i)=>({name:s.name,count:fp.filter(x=>x.currentStage===i).length})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count);
+        if(stageCounts.length)an.push("Etapa con mayor concentracion: \""+stageCounts[0].name+"\" con "+stageCounts[0].count+" proyecto"+(stageCounts[0].count!==1?"s":"")+".");
+        const topVendor=Object.entries(vendorStats).sort((a,b)=>b[1]-a[1])[0];
+        if(topVendor&&topVendor[0]!=="Sin asignar")an.push("Top vendedor del periodo: "+topVendor[0]+" con "+topVendor[1]+" proyecto"+(topVendor[1]!==1?"s":"")+".");
+        const topRL=Object.entries(redlinesByDept).sort((a,b)=>b[1]-a[1])[0];
+        if(topRL)an.push("Departamento con mas redlines: "+topRL[0]+" ("+topRL[1]+" correccion"+(topRL[1]!==1?"es":"")+" activa"+(topRL[1]!==1?"s":"")+")" );
+      }
+      const aEl=document.getElementById("rg-analysis");
+      if(aEl)aEl.innerHTML=`<div style="font-size:11px;font-weight:600;color:#0c447c;margin-bottom:6px;display:flex;align-items:center;gap:5px"><i class="ti ti-brain" style="font-size:14px"></i> Analisis del periodo</div>`+an.map(a=>`<div style="font-size:11px;color:#185fa5;margin-bottom:3px;line-height:1.5">&bull; ${a}</div>`).join("");
+
+      // Charts
+      try{
+        const c1=document.getElementById("rg-chart-estado");
+        if(c1&&window.Chart){
+          if(c1._chart)c1._chart.destroy();
+          c1._chart=new Chart(c1,{type:"doughnut",data:{
+            labels:["A tiempo","En riesgo","Atrasado","Completado"],
+            datasets:[{data:[ontime,warn,late,done],backgroundColor:["#639922","#ef9f27","#e24b4a","#185fa5"],borderWidth:2,borderColor:"#fff"}]
+          },options:{responsive:true,plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:10}}}}});
+        }
+        const c2=document.getElementById("rg-chart-etapa");
+        if(c2&&window.Chart&&stageDist.length){
+          if(c2._chart)c2._chart.destroy();
+          c2._chart=new Chart(c2,{type:"bar",data:{
+            labels:stageDist.map(s=>s.name.length>14?s.name.slice(0,14)+"…":s.name),
+            datasets:[{data:stageDist.map(s=>s.count),backgroundColor:"#185fa5",borderRadius:4}]
+          },options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:10}}},x:{ticks:{font:{size:9}}}}}});
+        }
+        const c3=document.getElementById("rg-chart-vendor");
+        if(c3&&window.Chart&&Object.keys(vendorStats).length){
+          if(c3._chart)c3._chart.destroy();
+          const vLabels=Object.keys(vendorStats),vData=Object.values(vendorStats);
+          c3._chart=new Chart(c3,{type:"bar",data:{
+            labels:vLabels,
+            datasets:[{data:vData,backgroundColor:["#185fa5","#639922","#ef9f27","#6b21a8","#e24b4a"],borderRadius:4}]
+          },options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:10}}},x:{ticks:{font:{size:10}}}}}});
+        }
+        const c4=document.getElementById("rg-chart-redlines");
+        if(c4&&window.Chart){
+          if(c4._chart)c4._chart.destroy();
+          const rlKeys=Object.keys(redlinesByDept),rlVals=Object.values(redlinesByDept);
+          if(rlKeys.length){
+            c4._chart=new Chart(c4,{type:"bar",data:{
+              labels:rlKeys.map(k=>k.length>14?k.slice(0,14)+"…":k),
+              datasets:[{data:rlVals,backgroundColor:"#ef9f27",borderRadius:4}]
+            },options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:10}}},x:{ticks:{font:{size:9}}}}}});
+          } else {
+            c4.parentElement.innerHTML+="<div style='font-size:12px;color:#aaa;text-align:center;padding:20px'>Sin redlines registrados</div>";
+          }
+        }
+      }catch(e){console.warn("Charts:",e);}
+    },50);
+    return;
+  }
+  if(rTab==="resumen"){
+    const tot=p.length,act=p.filter(x=>x.currentStage<STAGES.length-1).length,
+          done=p.filter(x=>pSt(x)==="done").length,late=p.filter(x=>pSt(x)==="late").length,
+          warn=p.filter(x=>pSt(x)==="warn").length,ontime=Math.max(0,act-late-warn);
+    el.innerHTML=`
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total proyectos</div><div class="stat-val">${tot}</div></div>
+        <div class="stat-card"><div class="stat-label">Activos</div><div class="stat-val" style="color:#185fa5">${act}</div></div>
+        <div class="stat-card"><div class="stat-label">Completados</div><div class="stat-val" style="color:#3b6d11">${done}</div></div>
+        <div class="stat-card"><div class="stat-label">Atrasados</div><div class="stat-val" style="color:#a32d2d">${late}</div></div>
+        <div class="stat-card"><div class="stat-label">En riesgo</div><div class="stat-val" style="color:#854f0b">${warn}</div></div>
+        <div class="stat-card"><div class="stat-label">A tiempo</div><div class="stat-val" style="color:#3b6d11">${ontime}</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box"><div class="chart-title">Estado de proyectos</div><canvas id="chart-estado"></canvas></div>
+        <div class="chart-box"><div class="chart-title">Modelos ADU</div><canvas id="chart-modelos"></canvas></div>
+      </div>
+      <div class="card"><div class="card-title" style="margin-bottom:10px">Distribucion por modelo ADU</div>
+        ${["New York 20","California A","Colorado S","Alabama","Arizona","Florida"].map(m=>{
+          const cnt=p.filter(x=>x.modelo.includes(m)).length;if(!cnt)return"";
+          const pct=tot?Math.round(cnt/tot*100):0;
+          return`<div class="bar-row"><span class="bar-label">${m}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span class="bar-count">${cnt}</span></div>`;}).join("")}
+      </div>`;
+    setTimeout(()=>{
+      const ctx1=document.getElementById("chart-estado");
+      if(ctx1)charts.estado=new Chart(ctx1,{type:"doughnut",data:{labels:["A tiempo","En riesgo","Atrasado","Completado"],datasets:[{data:[ontime,warn,late,done],backgroundColor:["#639922","#ef9f27","#e24b4a","#185fa5"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,plugins:{legend:{position:"bottom",labels:{font:{size:11}}}}}});
+      const modelos=["New York 20","California A","Colorado S","Alabama","Arizona","Florida"];
+      const mCounts=modelos.map(m=>p.filter(x=>x.modelo.includes(m)).length);
+      const ctx2=document.getElementById("chart-modelos");
+      if(ctx2)charts.modelos=new Chart(ctx2,{type:"bar",data:{labels:modelos.map(m=>m.split(" ").slice(0,2).join(" ")),datasets:[{data:mCounts,backgroundColor:"#185fa5",borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+    },50);
+  } else if(rTab==="etapa"){
+    const counts=STAGES.map(s=>p.filter(x=>STAGES[x.currentStage]&&STAGES[x.currentStage].id===s.id).length);
+    el.innerHTML=`
+      <div class="chart-box" style="margin-bottom:14px"><div class="chart-title">Proyectos por etapa</div><canvas id="chart-etapa"></canvas></div>
+      <div class="card">`+STAGES.map((s,i)=>{
+        const list=p.filter(x=>STAGES[x.currentStage]&&STAGES[x.currentStage].id===s.id);
+        return`<div style="padding:7px 0;border-bottom:1px solid #f0f0ec">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:${list.length?"5px":"0"}">
+            <span style="font-size:13px;font-weight:500;flex:1">${s.name}</span>
+            <span style="font-size:11px;color:#888">${s.resp}</span>
+            <span class="pill ${list.length?"pill-info":"pill-gray"}">${list.length}</span>
+          </div>
+          ${list.map(x=>`<div onclick="openP(${x.id})" style="font-size:12px;color:#185fa5;cursor:pointer;padding:2px 0;padding-left:12px">${esc(x.cliente)} &middot; ${x.modelo.split("-")[0].trim()} ${pl(pSt(x))}</div>`).join("")}
+        </div>`;}).join("")+"</div>";
+    setTimeout(()=>{
+      const ctx=document.getElementById("chart-etapa");
+      if(ctx)charts.etapa=new Chart(ctx,{type:"bar",data:{labels:STAGES.map(s=>s.name.length>18?s.name.slice(0,18)+"...":s.name),datasets:[{data:counts,backgroundColor:"#185fa5",borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+    },50);
+  } else if(rTab==="responsable"){
+    const resps=["Rachel","Isabel","Rudy","Yessica","Ciudad"];
+    const rCounts=resps.map(r=>p.filter(x=>{const a=STAGES[x.currentStage];return a&&a.resp.includes(r);}).length);
+    el.innerHTML=`
+      <div class="chart-box" style="margin-bottom:14px"><div class="chart-title">Carga por responsable</div><canvas id="chart-resp"></canvas></div>
+      <div class="card">`+resps.map((r,ri)=>{
+        const list=p.filter(x=>{const a=STAGES[x.currentStage];return a&&a.resp.includes(r);});
+        return`<div style="padding:8px 0;border-bottom:1px solid #f0f0ec">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:${list.length?"5px":"0"}">
+            <div style="width:30px;height:30px;border-radius:50%;background:#e6f1fb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#185fa5;flex-shrink:0">${r.slice(0,2).toUpperCase()}</div>
+            <span style="font-size:13px;font-weight:500;flex:1">${r}</span>
+            <span class="pill ${list.length?"pill-info":"pill-gray"}">${list.length} proyecto${list.length!==1?"s":""}</span>
+          </div>
+          ${list.map(x=>`<div onclick="openP(${x.id})" style="font-size:12px;color:#185fa5;cursor:pointer;padding:2px 0;padding-left:46px">${esc(x.cliente)} &mdash; ${STAGES[x.currentStage]?STAGES[x.currentStage].name:""}</div>`).join("")}
+        </div>`;}).join("")+"</div>";
+    setTimeout(()=>{
+      const ctx=document.getElementById("chart-resp");
+      if(ctx)charts.resp=new Chart(ctx,{type:"bar",data:{labels:resps,datasets:[{data:rCounts,backgroundColor:["#185fa5","#639922","#ef9f27","#6b21a8","#888"],borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+    },50);
+  } else if(rTab==="estado"){
+    el.innerHTML=`<div class="card">`+
+      [{k:"late",l:"Atrasados"},{k:"warn",l:"En riesgo"},{k:"ok",l:"A tiempo"},{k:"done",l:"Completados"}].map(({k,l})=>{
+        const list=p.filter(x=>pSt(x)===k);
+        return`<div style="padding:8px 0;border-bottom:1px solid #f0f0ec">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:${list.length?"5px":"0"}">
+            <span style="font-size:13px;font-weight:500;flex:1">${l}</span>${pl(k)}<span style="font-size:12px;color:#888;margin-left:4px">${list.length}</span>
+          </div>
+          ${list.map(x=>`<div onclick="openP(${x.id})" style="font-size:12px;color:#185fa5;cursor:pointer;padding:2px 0;padding-left:12px">${esc(x.cliente)} &mdash; ${STAGES[x.currentStage]?STAGES[x.currentStage].name:"Completado"}</div>`).join("")}
+        </div>`;}).join("")+"</div>";
+  } else if(rTab==="estudios"){
+    const totActive=p.reduce((s,x)=>s+(S.studies[x.id]||[]).length,0);
+    const totDone=p.reduce((s,x)=>s+STUDIES.filter(st=>(S.studyDone[x.id]||{})[st.id]).length,0);
+    el.innerHTML=`
+      <div class="stat-grid" style="margin-bottom:14px">
+        <div class="stat-card"><div class="stat-label">Estudios activos</div><div class="stat-val" style="color:#6b21a8">${totActive}</div></div>
+        <div class="stat-card"><div class="stat-label">Completados</div><div class="stat-val" style="color:#3b6d11">${totDone}</div></div>
+        <div class="stat-card"><div class="stat-label">En proceso</div><div class="stat-val" style="color:#854f0b">${totActive-totDone}</div></div>
+      </div>
+      <div class="card">`+STUDIES.map(st=>{
+        const list=p.filter(x=>(S.studies[x.id]||[]).includes(st.id));
+        const doneList=list.filter(x=>(S.studyDone[x.id]||{})[st.id]);
+        return`<div style="padding:8px 0;border-bottom:1px solid #f0f0ec">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:${list.length?"5px":"0"}">
+            <i class="ti ${st.icon}" style="font-size:15px;color:#6b21a8;flex-shrink:0"></i>
+            <span style="font-size:13px;font-weight:500;flex:1">${st.name}</span>
+            <span class="pill ${doneList.length===list.length&&list.length?"pill-ok":"pill-purple"}">${list.length} proyecto${list.length!==1?"s":""}</span>
+          </div>
+          ${list.map(x=>{
+            const done=(S.studyDone[x.id]||{})[st.id];
+            const reqD=(S.studyDates[x.id]||{})[st.id];
+            return`<div onclick="openP(${x.id})" style="font-size:12px;color:#185fa5;cursor:pointer;padding:2px 0;padding-left:28px;display:flex;align-items:center;gap:6px">
+              ${esc(x.cliente)} &middot; ${x.modelo.split("-")[0].trim()}
+              ${reqD?`<span style="font-size:10px;color:#aaa">Solicitado: ${fd(reqD)}</span>`:""}
+              ${done?`<span class="pill pill-ok" style="font-size:10px">Listo</span>`:`<span class="pill pill-warn" style="font-size:10px">En proceso</span>`}
+            </div>`;}).join("")}
+        </div>`;}).join("")+"</div>";
+  } else if(rTab==="bitacora"){
+    const sel=document.getElementById("filter-bit");
+    const fid=sel&&sel.value?parseInt(sel.value):null;
+    const logs=fid?S.log.filter(l=>l.pid===fid):S.log;
+    el.innerHTML=`<div class="card">
+      <div class="card-header"><div class="card-title">Bitacora completa</div>
+        <select class="filter-sel" id="filter-bit" onchange="rRep()">
+          <option value="">Todos los proyectos</option>
+          ${S.projects.map(x=>`<option value="${x.id}">${esc(x.cliente)}</option>`).join("")}
+        </select>
+      </div>
+      ${logs.length?logs.slice(0,100).map(l=>{
+        const proj=l.pid?S.projects.find(x=>x.id===l.pid):null;
+        return`<div class="report-row"><span class="report-time">${ft(l.ts)}</span>
+          <div style="flex:1"><div>${esc(l.msg)}</div>${proj?`<div style="font-size:11px;color:#bbb;margin-top:1px">${esc(proj.cliente)}</div>`:""}</div></div>`;
+      }).join(""):`<div class="empty-state">Sin acciones registradas.</div>`}
+    </div>`;
+  }
+}
+
+function exportPDF(){
+  const d=document.getElementById("pdf-date");
+  if(d)d.textContent=new Date().toLocaleDateString("es-MX",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  window.print();
+}
+
+function rNotifs(){
+  S.notifs.forEach(n=>n.read=true);badge();save();
+  const el=document.getElementById("notifs-list");
+  if(!S.notifs.length){el.innerHTML=`<div class="empty-state">Sin notificaciones.</div>`;return;}
+  el.innerHTML=S.notifs.slice(0,50).map(n=>`
+    <div class="notif-item" ${n.pid?`onclick="openP(${n.pid})" style="cursor:pointer"`:""}>
+      <div class="notif-dot" style="background:${n.type==="ok"?"#639922":n.type==="info"?"#185fa5":n.type==="late"?"#e24b4a":"#ef9f27"}"></div>
+      <div style="flex:1"><div style="font-size:13px">${esc(n.msg)}</div>
+      <div style="font-size:11px;color:#bbb;margin-top:2px">${ft(n.ts)}</div></div>
+    </div>`).join("");
+}
+function clearNotifs(){S.notifs.forEach(n=>n.read=true);badge();save();rNotifs();}
+
+function openModal(){
+  document.getElementById("fc-fecha").value=new Date().toISOString().split("T")[0];
+  ["fc-cliente","fc-dir","fc-notas","fc-drive"].forEach(i=>{const el=document.getElementById(i);if(el)el.value="";});
+  document.getElementById("modal-bg").classList.add("open");
+}
+function closeM(){document.getElementById("modal-bg").classList.remove("open");}
+function closeMBg(e){if(e.target===document.getElementById("modal-bg"))closeM();}
+
+function crearP(){
+  const cliente=document.getElementById("fc-cliente").value.trim();
+  const modelo=document.getElementById("fc-modelo").value;
+  const dir=document.getElementById("fc-dir").value.trim();
+  const fecha=document.getElementById("fc-fecha").value;
+  const notas=document.getElementById("fc-notas").value.trim();
+  const vendedor=document.getElementById("fc-vendedor").value;
+  if(!cliente||!fecha){alert("Ingresa el nombre del cliente y la fecha.");return;}
+  const drive=document.getElementById("fc-drive")?document.getElementById("fc-drive").value.trim():"";
+  const p={id:S.nextId++,cliente,modelo,direccion:dir,startDate:fecha,currentStage:0,notas,vendedor,drive};
+  S.projects.unshift(p);
+  lg(`Proyecto creado por Yessica. Modelo: ${modelo.split("-")[0].trim()}. Activacion: ${ff(fecha)}.${vendedor?" Vendedor: "+vendedor:""}${notas?" Notas: "+notas:""}`,p.id);
+  ntf(`Nuevo proyecto: ${cliente} - ${modelo.split("-")[0].trim()}`,"info",p.id);
+  save();closeM();openP(p.id);
+}
+
+function markDirty(pid,stageIdx){
+  const saveBtn=document.getElementById(`save-btn-${pid}-${stageIdx}`);
+  if(saveBtn)saveBtn.style.display="inline-flex";
+}
+function showNotifyBtn(pid,stageIdx){
+  const nb=document.getElementById(`notify-btn-${pid}-${stageIdx}`);
+  if(nb)nb.style.display="inline-flex";
+}
+function saveStage(pid,stageIdx,e){
+  if(e)e.stopPropagation();
+  const dk=pid+"-"+stageIdx;
+  const draft=DRAFT[dk]||{};
+  const p=S.projects.find(x=>x.id===pid);
+  const s=STAGES[stageIdx];
+  // Apply checklist changes
+  if(draft.checks){
+    if(!S.checks[pid])S.checks[pid]={};
+    Object.assign(S.checks[pid],draft.checks);
+  }
+  // Apply assignee changes
+  if(draft.assignees){
+    if(!S.assignees[pid])S.assignees[pid]={};
+    S.assignees[pid][stageIdx]=draft.assignees;
+  }
+  delete DRAFT[dk];
+  lg(`Etapa "${s?s.name:stageIdx}" guardada.`,pid);
+  save();
+  // Hide save btn
+  const saveBtn=document.getElementById(`save-btn-${pid}-${stageIdx}`);
+  if(saveBtn){saveBtn.style.display="none";}
+  // Update assignee preview in header
+  const assignList=(S.assignees[pid]||{})[stageIdx]||[];
+  const previewEl=document.getElementById(`asgn-prev-${pid}-${stageIdx}`);
+  if(previewEl){
+    previewEl.innerHTML=assignList.length
+      ?assignList.map(n=>`<span style="font-size:10px;background:#e6f1fb;color:#185fa5;padding:2px 7px;border-radius:10px">${esc(n)}</span>`).join("")
+      :"";
+  }
+  // Visual feedback
+  if(e){const btn=e.target.closest("button");if(btn){const o=btn.innerHTML;btn.innerHTML=`<i class="ti ti-check"></i> Guardado`;setTimeout(()=>{btn.innerHTML=o;},1500);}}
+}
+function notifyStage(pid,stageIdx,e){
+  if(e)e.stopPropagation();
+  const p=S.projects.find(x=>x.id===pid);if(!p)return;
+  const s=STAGES[stageIdx];if(!s)return;
+  const assignees=(S.assignees[pid]||{})[stageIdx]||[];
+  const ckDone=s.checks.filter(c=>(S.checks[pid]||{})[c.id]).length;
+  const files=(S.stageFiles[pid]||{})[stageIdx]||[];
+  const notifyTo=[...new Set([...assignees,"Yessica Moreno","Rachel La Rosa"])];
+  const msg=`Actualizacion en "${s.name}" (${p.cliente}): checklist ${ckDone}/${s.checks.length}, ${files.length} archivo${files.length!==1?"s":""}.`;
+  notifyTo.forEach(n=>{ntf(`[Para: ${n}] ${msg}`,"info",pid);});
+  lg(`Notificacion enviada: "${s.name}" a ${notifyTo.join(", ")}.`,pid);
+  save();
+  const nb=document.getElementById(`notify-btn-${pid}-${stageIdx}`);
+  if(nb){nb.style.display="none";}
+  if(e){const btn=e.target.closest("button");if(btn){const o=btn.innerHTML;btn.innerHTML=`<i class="ti ti-check"></i> Enviado`;setTimeout(()=>{btn.innerHTML=o;},1500);}}
+}
+function renderAssigneesDraft(pid,stageIdx){
+  const el=document.getElementById(`asgn-${pid}-${stageIdx}`);if(!el)return;
+  const dk=pid+"-"+stageIdx;
+  const list=(DRAFT[dk]&&DRAFT[dk].assignees!==undefined)?DRAFT[dk].assignees:(S.assignees[pid]||{})[stageIdx]||[];
+  el.innerHTML=list.map((name,ni)=>`<span class="assign-tag">${esc(name)}<button onclick="removeAssignee(${pid},${stageIdx},${ni})" title="Quitar">&times;</button></span>`).join("")
+    +(list.length===0?`<span style="font-size:11px;color:#ccc;font-style:italic">Sin asignados</span>`:"");
+}
+function renderAssignees(pid,stageIdx){
+  const el=document.getElementById(`asgn-${pid}-${stageIdx}`);if(!el)return;
+  const list=(S.assignees[pid]||{})[stageIdx]||[];
+  el.innerHTML=list.map((name,ni)=>`<span class="assign-tag">${esc(name)}<button onclick="removeAssignee(${pid},${stageIdx},${ni})" title="Quitar">&times;</button></span>`).join("")
+    +(list.length===0?`<span style="font-size:11px;color:#ccc;font-style:italic">Sin asignados</span>`:"");
+}
+function addAssignee(pid,stageIdx){
+  const sel=document.getElementById(`asgn-sel-${pid}-${stageIdx}`);
+  if(!sel||!sel.value)return;
+  const name=sel.value;
+  const dk=pid+"-"+stageIdx;
+  if(!DRAFT[dk])DRAFT[dk]={};
+  if(!DRAFT[dk].assignees)DRAFT[dk].assignees=[...(S.assignees[pid]||{})[stageIdx]||[]];
+  if(DRAFT[dk].assignees.includes(name)){sel.value="";return;}
+  DRAFT[dk].assignees.push(name);
+  markDirty(pid,stageIdx);
+  sel.value="";
+  renderAssigneesDraft(pid,stageIdx);
+  // Show notify button since someone was added
+  showNotifyBtn(pid,stageIdx);
+}
+function removeAssignee(pid,stageIdx,ni){
+  const dk=pid+"-"+stageIdx;
+  if(!DRAFT[dk])DRAFT[dk]={};
+  if(!DRAFT[dk].assignees)DRAFT[dk].assignees=[...(S.assignees[pid]||{})[stageIdx]||[]];
+  DRAFT[dk].assignees.splice(ni,1);
+  markDirty(pid,stageIdx);
+  renderAssigneesDraft(pid,stageIdx);
+}
+function handleFiles(pid,stageIdx,input){
+  if(!input.files||!input.files.length)return;
+  if(!S.stageFiles[pid])S.stageFiles[pid]={};
+  if(!S.stageFiles[pid][stageIdx])S.stageFiles[pid][stageIdx]=[];
+  Array.from(input.files).forEach(file=>{
+    const entry={name:file.name,size:file.size,date:new Date().toISOString(),type:file.type};
+    S.stageFiles[pid][stageIdx].push(entry);
+    const stage=STAGES[stageIdx];
+    lg(`Archivo adjunto: "${file.name}" en etapa "${stage?stage.name:stageIdx}".`,pid);
+    ntf(`${S.projects.find(x=>x.id===pid)?.cliente}: archivo adjunto - ${file.name}`,"info",pid);
+  });
+  save();renderFiles(pid,stageIdx);input.value="";
+  showNotifyBtn(pid,stageIdx);
+}
+function renderFiles(pid,stageIdx){
+  const el=document.getElementById(`files-${pid}-${stageIdx}`);if(!el)return;
+  const files=(S.stageFiles[pid]||{})[stageIdx]||[];
+  if(!files.length){el.innerHTML="";return;}
+  const icons={"application/pdf":"ti-file-type-pdf","image/":"ti-photo","application/":"ti-file-zip"};
+  el.innerHTML=files.map((f,fi)=>{
+    let ico="ti-file";
+    if(f.type&&f.type.includes("pdf"))ico="ti-file-type-pdf";
+    else if(f.type&&f.type.startsWith("image"))ico="ti-photo";
+    const kb=f.size?Math.round(f.size/1024)+"kb":"";
+    return`<div class="file-item">
+      <i class="ti ${ico}"></i>
+      <span class="file-name" title="${esc(f.name)}">${esc(f.name)}</span>
+      <span class="file-date">${kb?kb+" &middot; ":""}${fd(f.date)}</span>
+      <button class="file-del" onclick="delFile(${pid},${stageIdx},${fi})" title="Eliminar"><i class="ti ti-x"></i></button>
+    </div>`;
+  }).join("");
+}
+function delFile(pid,stageIdx,fi){
+  if(!confirm("Eliminar este archivo del registro?"))return;
+  S.stageFiles[pid][stageIdx].splice(fi,1);
+  save();renderFiles(pid,stageIdx);
+}
+
+
+// ── ROLE PERMISSIONS ──────────────────────────────────────────────────────
+const ROLES = {
+  superadmin: {
+    label:"Superadmin", color:"#faeeda", text:"#633806",
+    canCreateProject:true, canEditProject:true, canDeleteProject:true,
+    canViewAllProjects:true, canManageUsers:true, canViewReports:true,
+    canViewFinancial:true, canAdvanceStages:true, canEditChecklist:true,
+    canUploadFiles:true, canViewAllStages:true, canNotify:true,
+    desc:"Acceso total al sistema. Puede crear proyectos, gestionar usuarios y ver todos los reportes."
+  },
+  admin: {
+    label:"Admin", color:"#e6f1fb", text:"#0c447c",
+    canCreateProject:false, canEditProject:true, canDeleteProject:false,
+    canViewAllProjects:true, canManageUsers:false, canViewReports:true,
+    canViewFinancial:false, canAdvanceStages:true, canEditChecklist:true,
+    canUploadFiles:true, canViewAllStages:true, canNotify:true,
+    desc:"Personal interno. Ve todos los proyectos, marca etapas y sube archivos. No crea ni elimina proyectos."
+  },
+  proveedor: {
+    label:"Proveedor", color:"#f0e8fb", text:"#4a1572",
+    canCreateProject:false, canEditProject:false, canDeleteProject:false,
+    canViewAllProjects:false, canManageUsers:false, canViewReports:false,
+    canViewFinancial:false, canAdvanceStages:false, canEditChecklist:true,
+    canUploadFiles:true, canViewAllStages:false, canNotify:false,
+    desc:"Externo. Solo ve las etapas donde esta asignado. Puede subir archivos y marcar su checklist."
+  },
+  ventas: {
+    label:"Ventas", color:"#eaf3de", text:"#1a4d08",
+    canCreateProject:false, canEditProject:false, canDeleteProject:false,
+    canViewAllProjects:true, canManageUsers:false, canViewReports:false,
+    canViewFinancial:false, canAdvanceStages:false, canEditChecklist:false,
+    canUploadFiles:false, canViewAllStages:false, canNotify:false,
+    desc:"Ejecutivo de ventas. Ve el estado general de los proyectos. No interviene en el proceso de permisos."
+  },
+  cfo: {
+    label:"CFO", color:"#f5f5f3", text:"#444",
+    canCreateProject:false, canEditProject:false, canDeleteProject:false,
+    canViewAllProjects:true, canManageUsers:false, canViewReports:true,
+    canViewFinancial:true, canAdvanceStages:false, canEditChecklist:false,
+    canUploadFiles:false, canViewAllStages:false, canNotify:false,
+    desc:"Director financiero. Ve reportes y metricas generales. Acceso de solo lectura."
+  }
+};
+function can(action){ return CU && ROLES[CU.role] && ROLES[CU.role][action]; }
+
+// ── LOGIN ──────────────────────────────────────────────────────────────
+function doLogin(){
+  const uid=document.getElementById("login-user").value;
+  const pass=document.getElementById("login-pass").value;
+  if(!uid){document.getElementById("login-err").style.display="block";document.getElementById("login-err").textContent="Selecciona un usuario.";return;}
+  if(!pass){document.getElementById("login-err").style.display="block";document.getElementById("login-err").textContent="Ingresa tu contrasena.";return;}
+  const user=S.users.find(u=>u.id===uid&&u.active);
+  if(!user){document.getElementById("login-err").style.display="block";document.getElementById("login-err").textContent="Usuario no encontrado.";return;}
+  CU=user;
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("user-chip").style.display="flex";
+  document.getElementById("user-chip-name").textContent=user.name;
+  const roleInfo=ROLES[user.role]||{};
+  document.getElementById("user-chip-role").textContent=roleInfo.label||user.role;
+  // Apply role-based UI
+  const isSA=can("canManageUsers");
+  const canCreate=can("canCreateProject");
+  document.getElementById("nav-usuarios").style.display=isSA?"flex":"none";
+  document.getElementById("btn-nuevo-proyecto").style.display=canCreate?"flex":"none";
+  // CFO/Ventas go to reports, proveedor goes to projects
+  if(user.role==="cfo")go("reportes");
+  else if(user.role==="ventas")go("proyectos");
+  else go("dashboard");
+}
+function doLogout(){
+  CU=null;
+  document.getElementById("login-screen").style.display="flex";
+  document.getElementById("user-chip").style.display="none";
+  document.getElementById("btn-nuevo-proyecto").style.display="none";
+  document.getElementById("nav-usuarios").style.display="none";
+  document.getElementById("login-pass").value="";
+}
+
+// ── USERS MANAGEMENT ───────────────────────────────────────────────────
+function renderUsers(){
+  const el=document.getElementById("users-list");if(!el)return;
+  const roleBadge={superadmin:"pill-warn",admin:"pill-info",proveedor:"pill-purple",ventas:"pill-ok",cfo:"pill-gray"};
+  el.innerHTML=S.users.map(u=>{
+    const ri=ROLES[u.role]||{label:u.role,color:"#f0f0ec",text:"#444"};
+    return`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0ec">
+      <div style="width:36px;height:36px;border-radius:50%;background:${ri.color};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:${ri.text};flex-shrink:0">${u.name.slice(0,2).toUpperCase()}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px">
+          ${esc(u.name)} ${u.active?"":`<span class="pill pill-gray" style="font-size:10px">Inactivo</span>`}
+        </div>
+        <div style="font-size:11px;color:#888;margin-top:1px">${esc(u.email)} &middot; ${esc(u.cargo||"")}</div>
+        <div style="font-size:10px;color:#aaa;margin-top:1px;font-style:italic">${ri.desc||""}</div>
+      </div>
+      <span class="pill ${roleBadge[u.role]||'pill-gray'}">${ri.label||u.role}</span>
+      ${CU&&can("canManageUsers")?`
+        <button class="action-btn" onclick="openEditUser('${u.id}')" style="font-size:11px"><i class="ti ti-edit"></i> Editar</button>
+        <button class="action-btn" onclick="toggleUserActive('${u.id}')" style="font-size:11px">${u.active?"Desactivar":"Activar"}</button>
+      `:""}
+    </div>`;}).join("");
+}
+function toggleUserActive(uid){
+  const u=S.users.find(x=>x.id===uid);if(!u)return;
+  u.active=!u.active;save();renderUsers();
+  lg(`Usuario ${u.name} ${u.active?"activado":"desactivado"}.`,null);
+}
+function openEditUser(uid){
+  const u=S.users.find(x=>x.id===uid);if(!u)return;
+  document.getElementById("eu-id").value=uid;
+  document.getElementById("eu-name").value=u.name;
+  document.getElementById("eu-email").value=u.email;
+  document.getElementById("eu-cargo").value=u.cargo||"";
+  document.getElementById("eu-role").value=u.role;
+  document.getElementById("eu-pass").value="";
+  document.getElementById("edituser-modal").classList.add("open");
+}
+function closeEditUser(){document.getElementById("edituser-modal").classList.remove("open");}
+function updateEURoleDesc(){const r=document.getElementById("eu-role").value;const el=document.getElementById("eu-role-desc");if(el&&ROLES[r])el.textContent=ROLES[r].desc;}
+function saveEditUser(){
+  const uid=document.getElementById("eu-id").value;
+  const u=S.users.find(x=>x.id===uid);if(!u)return;
+  const name=document.getElementById("eu-name").value.trim();
+  const email=document.getElementById("eu-email").value.trim();
+  const cargo=document.getElementById("eu-cargo").value.trim();
+  const role=document.getElementById("eu-role").value;
+  const pass=document.getElementById("eu-pass").value;
+  if(!name||!email){alert("Nombre y email son requeridos.");return;}
+  const changes=[];
+  if(u.name!==name)changes.push(`nombre: ${u.name} → ${name}`);
+  if(u.email!==email)changes.push(`email actualizado`);
+  if(u.cargo!==cargo)changes.push(`cargo: ${cargo}`);
+  if(u.role!==role)changes.push(`rol: ${u.role} → ${role}`);
+  if(pass)changes.push("contrasena actualizada");
+  u.name=name;u.email=email;u.cargo=cargo;u.role=role;
+  if(pass)u.pass=pass;
+  lg(`Usuario editado: ${name}. Cambios: ${changes.join(", ")}.`,null);
+  save();closeEditUser();renderUsers();
+}
+function openNewUser(){document.getElementById("newuser-modal").classList.add("open");}
+function closeNewUser(){document.getElementById("newuser-modal").classList.remove("open");}
+function saveNewUser(){
+  const name=document.getElementById("nu-name").value.trim();
+  const email=document.getElementById("nu-email").value.trim();
+  const role=document.getElementById("nu-role").value;
+  const cargo=document.getElementById("nu-cargo").value.trim();
+  if(!name||!email){alert("Nombre y email son requeridos.");return;}
+  const id="user_"+S.nextUserId++;
+  S.users.push({id,name,email,role,cargo,active:true,pass:"demo"});
+  lg(`Usuario ${name} (${role}) agregado al sistema.`,null);
+  ntf(`Nuevo usuario registrado: ${name} - ${role}`,"info",null);
+  save();closeNewUser();renderUsers();
+  document.getElementById("nu-name").value="";
+  document.getElementById("nu-email").value="";
+  document.getElementById("nu-cargo").value="";
+}
+
+// ── STUDY FILES ─────────────────────────────────────────────────────────
+function handleStudyFiles(pid,sid,input){
+  if(!input.files||!input.files.length)return;
+  if(!S.studyFiles[pid])S.studyFiles[pid]={};
+  if(!S.studyFiles[pid][sid])S.studyFiles[pid][sid]=[];
+  Array.from(input.files).forEach(file=>{
+    S.studyFiles[pid][sid].push({name:file.name,size:file.size,date:new Date().toISOString(),type:file.type});
+    const st=STUDIES.find(s=>s.id===sid);
+    lg(`Archivo en estudio "${st?st.name:sid}": ${file.name}`,pid);
+  });
+  save();renderStudyFiles(pid,sid);input.value="";
+}
+function renderStudyFiles(pid,sid){
+  const el=document.getElementById(`stf-${pid}-${sid}`);if(!el)return;
+  const files=(S.studyFiles[pid]||{})[sid]||[];
+  if(!files.length){el.innerHTML="";return;}
+  el.innerHTML=files.map((f,fi)=>{
+    let ico=f.type&&f.type.includes("pdf")?"ti-file-type-pdf":f.type&&f.type.startsWith("image")?"ti-photo":"ti-file";
+    const kb=f.size?Math.round(f.size/1024)+"kb":"";
+    return`<div class="file-item">
+      <i class="ti ${ico}"></i>
+      <span class="file-name">${esc(f.name)}</span>
+      <span class="file-date">${kb?kb+" &middot; ":""}${fd(f.date)}</span>
+      <button class="file-del" onclick="delStudyFile(${pid},'${sid}',${fi})"><i class="ti ti-x"></i></button>
+    </div>`;
+  }).join("");
+}
+function delStudyFile(pid,sid,fi){
+  if(!confirm("Eliminar este archivo?"))return;
+  S.studyFiles[pid][sid].splice(fi,1);save();renderStudyFiles(pid,sid);
+}
+
+function openPFromReport(id){
+  openP(id);
+  // Override back button breadcrumb to return to reports
+  const backBtn=document.querySelector('#sec-proyecto-detail .back-row button');
+  if(backBtn){
+    backBtn.onclick=function(){go('reportes');};
+    backBtn.innerHTML='<i class="ti ti-arrow-left"></i> Reportes';
+  }
+}
+function openReport(id){
+  const p=S.projects.find(x=>x.id===id);if(!p)return;
+  const sub=document.getElementById("rpt-subtitle");
+  if(sub)sub.textContent=p.cliente+" · "+p.modelo.split("-")[0].trim();
+  const tl=bTL(p.startDate,p.currentStage);
+  const st=pSt(p),td=now(),sd=new Date(p.startDate);
+  const pct=Math.round(p.currentStage/STAGES.length*100);
+  const calDays=Math.round((td-sd)/864e5);
+  const estDays=STAGES.reduce((a,s)=>a+s.days,0)+studyDaysTotal(id);
+  const aS=tl[p.currentStage];
+  const dLeft=aS?ddf(td,aS.end):0;
+  const cks=S.checks[id]||{};
+  const allCKs=STAGES.flatMap(s=>s.checks);
+  const ckDone=allCKs.filter(c=>cks[c.id]).length;
+  const activeSts=S.studies[id]||[];
+  const stDone=activeSts.filter(sid=>(S.studyDone[id]||{})[sid]).length;
+  const SC={done:"#3b6d11",late:"#a32d2d",warn:"#854f0b",ok:"#185fa5"};
+  const SL={done:"Completado",late:"Atrasado",warn:"En riesgo",ok:"A tiempo"};
+  const analysis=[];
+  if(st==="done")analysis.push("El proyecto ha sido completado exitosamente. Permiso aprobado por la ciudad de Phoenix.");
+  else if(st==="late"){
+    const d=Math.abs(dLeft);
+    analysis.push("Retraso de "+d+" dia"+(d!==1?"s":"")+" en etapa: \""+( aS?aS.name:"")+"\". Se requiere atencion inmediata.");
+    const logs=S.log.filter(l=>l.pid===id).slice(0,15);
+    if(logs.some(l=>l.msg&&l.msg.toLowerCase().includes("redlin")))analysis.push("Se recibieron redlines de la ciudad que requirieron tiempo adicional de correccion.");
+    if(logs.some(l=>l.msg&&l.msg.toLowerCase().includes("revertid")))analysis.push("Una o mas etapas fueron revertidas durante el proceso, lo que afecto la linea de tiempo.");
+  } else if(st==="warn")analysis.push("La etapa \""+( aS?aS.name:"")+"\"-  vence en "+dLeft+" dia"+(dLeft!==1?"s":"")+". Se recomienda priorizar su cierre.");
+  else analysis.push("Proyecto avanza a tiempo. Etapa actual: \""+( aS?aS.name:"")+"\"."+" Responsable: "+(aS?aS.resp:"")+".");
+  if(ckDone<allCKs.length)analysis.push((allCKs.length-ckDone)+" item(s) de checklist pendiente(s) de completar.");
+  else analysis.push("Todos los items del checklist han sido completados.");
+  if(activeSts.length){
+    const pen=activeSts.length-stDone;
+    if(pen>0)analysis.push(pen+" estudio(s) opcional(es) pendiente(s) de completar.");
+    else analysis.push("Todos los estudios opcionales activados han sido completados.");
+  }
+  const stRows=tl.map((s,i)=>{
+    const isLate=s.status==="active"&&ddf(td,s.end)<0;
+    const sNote=(S.stageNotes[id]||{})[s.id];
+    const sFiles=(S.stageFiles[id]||{})[i]||[];
+    const sCkDone=s.checks.filter(c=>cks[c.id]).length;
+    const asgn=(S.assignees[id]||{})[i]||[];
+    const ico=s.status==="done"?"✓":s.status==="active"?(isLate?"⚠":"▶"):"○";
+    const col=s.status==="done"?"#3b6d11":s.status==="active"?(isLate?"#a32d2d":"#185fa5"):"#aaa";
+    return`<tr style="border-bottom:1px solid #f0f0ec">
+      <td style="padding:8px 10px;font-size:12px"><span style="color:${col};font-weight:600">${ico}</span>
+      <span style="margin-left:5px">${s.name}</span>
+      ${sNote?`<div style="font-size:10px;color:#888;margin-top:1px;font-style:italic">"${esc(sNote)}"</div>`:""}
+      ${asgn.length?`<div style="font-size:10px;color:#666">Asignados: ${asgn.map(a=>esc(a)).join(", ")}</div>`:""}
+      </td>
+      <td style="padding:8px 10px;font-size:11px;color:#888">${s.resp}</td>
+      <td style="padding:8px 10px;font-size:11px;color:#888;white-space:nowrap">${fd(s.start)}</td>
+      <td style="padding:8px 10px;font-size:11px;color:#888;white-space:nowrap">${s.days>0?fd(s.end):"Evento"}</td>
+      <td style="padding:8px 10px;font-size:11px;text-align:center;color:${sCkDone===s.checks.length&&s.checks.length?"#3b6d11":"#888"}">${sCkDone}/${s.checks.length}</td>
+      <td style="padding:8px 10px;font-size:11px;text-align:center;color:#888">${sFiles.length||"—"}</td>
+    </tr>`;
+  }).join("");
+  const studyRows=activeSts.map(sid=>{
+    const st2=STUDIES.find(x=>x.id===sid);if(!st2)return"";
+    const done=(S.studyDone[id]||{})[sid];
+    const reqD=(S.studyDates[id]||{})[sid];
+    const days=(S.studyDays[id]||{})[sid];
+    const files=(S.studyFiles[id]||{})[sid]||[];
+    return`<tr style="border-bottom:1px solid #f0f0ec">
+      <td style="padding:7px 10px;font-size:12px">${st2.name}</td>
+      <td style="padding:7px 10px;font-size:11px;color:#888">${reqD?fd(reqD):"—"}</td>
+      <td style="padding:7px 10px;font-size:11px;color:#888">${days?days+" dias":"—"}</td>
+      <td style="padding:7px 10px;font-size:12px">${done?`<span style="color:#3b6d11;font-weight:500">✓ Completado</span>`:`<span style="color:#854f0b">En proceso</span>`}</td>
+      <td style="padding:7px 10px;font-size:11px;text-align:center;color:#888">${files.length||"—"}</td>
+    </tr>`;
+  }).join("");
+  const logs=S.log.filter(l=>l.pid===id).slice(0,8);
+  const kpis=[["Progreso",pct+"%","#0a1f3c"],["Dias calendario",calDays,"#0a1f3c"],["Dias hab. est.",estDays,"#0a1f3c"],["Checklist",ckDone+"/"+allCKs.length,ckDone===allCKs.length?"#3b6d11":"#854f0b"],["Estudios",activeSts.length,"#6b21a8"]];
+  const thStyle='style="padding:7px 10px;font-size:10px;color:#888;font-weight:500;text-align:left"';
+  const thCStyle='style="padding:7px 10px;font-size:10px;color:#888;font-weight:500;text-align:center"';
+  document.getElementById("report-body").innerHTML=
+    `<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #0a1f3c">
+      <div>
+        <div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Reporte de Permiso &mdash; Coli Studio Inc.</div>
+        <div style="font-size:20px;font-weight:700;color:#0a1f3c">${esc(p.cliente)}</div>
+        <div style="font-size:13px;color:#666;margin-top:2px">${esc(p.modelo)} &middot; ${esc(p.direccion||"Sin direccion")}</div>
+        ${p.vendedor?`<div style="font-size:11px;color:#aaa;margin-top:1px">Vendedor: ${esc(p.vendedor)}</div>`:""}
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:#888">Generado: ${ff(td)}</div>
+        <div style="margin-top:6px"><span style="background:${SC[st]}15;color:${SC[st]};font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;border:1px solid ${SC[st]}44">${SL[st]}</span></div>
+        <div style="font-size:11px;color:#888;margin-top:4px">Activacion: ${ff(sd)}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:18px">
+      ${kpis.map(([l,v,c])=>`<div style="background:#f5f5f3;border-radius:8px;padding:10px;text-align:center"><div style="font-size:10px;color:#888;margin-bottom:2px">${l}</div><div style="font-size:20px;font-weight:600;color:${c}">${v}</div></div>`).join("")}
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#888;margin-bottom:4px"><span>Progreso del permiso</span><span>${pct}% completado</span></div>
+      <div style="height:8px;background:#f0f0ec;border-radius:4px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${SC[st]};border-radius:4px"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-top:2px"><span>Inicio: ${ff(sd)}</span><span>Etapa: ${aS?aS.name:"Completado"}</span></div>
+    </div>
+    <div style="background:#e6f1fb;border-left:3px solid #185fa5;border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:18px">
+      <div style="font-size:11px;font-weight:600;color:#0c447c;margin-bottom:5px;display:flex;align-items:center;gap:5px"><i class="ti ti-brain" style="font-size:14px"></i> Analisis automatico del sistema</div>
+      ${analysis.map(a=>`<div style="font-size:11px;color:#185fa5;margin-bottom:2px;line-height:1.5">&bull; ${a}</div>`).join("")}
+    </div>
+    <div style="margin-bottom:18px">
+      <div style="font-size:13px;font-weight:600;color:#1a1a18;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="ti ti-list" style="color:#185fa5;font-size:15px"></i> Etapas del permiso</div>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #e5e5e0;border-radius:8px;overflow:hidden">
+        <thead><tr style="background:#f5f5f3">
+          <th ${thStyle}>Etapa</th><th ${thStyle}>Responsable</th>
+          <th ${thStyle}>Inicio est.</th><th ${thStyle}>Limite est.</th>
+          <th ${thCStyle}>Checklist</th><th ${thCStyle}>Archivos</th>
+        </tr></thead>
+        <tbody>${stRows}</tbody>
+      </table>
+    </div>
+    ${activeSts.length?`<div style="margin-bottom:18px">
+      <div style="font-size:13px;font-weight:600;color:#1a1a18;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="ti ti-flask" style="color:#6b21a8;font-size:15px"></i> Estudios opcionales</div>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #e5e5e0;border-radius:8px;overflow:hidden">
+        <thead><tr style="background:#f5f5f3">
+          <th ${thStyle}>Estudio</th><th ${thStyle}>Solicitado</th>
+          <th ${thStyle}>Duracion</th><th ${thStyle}>Estado</th><th ${thCStyle}>Archivos</th>
+        </tr></thead>
+        <tbody>${studyRows}</tbody>
+      </table>
+    </div>`:""}
+    <div style="margin-bottom:18px">
+      <div style="font-size:13px;font-weight:600;color:#1a1a18;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="ti ti-building-skyscraper" style="color:#185fa5;font-size:15px"></i> Revision ciudad por departamento</div>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #e5e5e0;border-radius:8px;overflow:hidden">
+        <thead><tr style="background:#f5f5f3">
+          <th style="padding:7px 10px;text-align:left;font-size:10px;color:#888;font-weight:500">Departamento</th>
+          <th style="padding:7px 10px;text-align:left;font-size:10px;color:#888;font-weight:500">Estado</th>
+          <th style="padding:7px 10px;text-align:left;font-size:10px;color:#888;font-weight:500">Revision #</th>
+          <th style="padding:7px 10px;text-align:left;font-size:10px;color:#888;font-weight:500">Items redlines</th>
+          <th style="padding:7px 10px;text-align:left;font-size:10px;color:#888;font-weight:500">Notas</th>
+        </tr></thead>
+        <tbody>${CITY_DEPTS.map(d=>{
+          const dd=(S.cityReview[id]||{})[d.id];
+          if(d.optional&&(!dd||!dd.active))return`<tr style="border-bottom:1px solid #f0f0ec"><td style="padding:7px 10px;font-size:11px;color:#888">${d.name}</td><td colspan="4" style="padding:7px 10px;font-size:11px;color:#bbb;font-style:italic">No aplica</td></tr>`;
+          const rs=REVIEW_STATUS[dd?dd.status:"pending"];
+          const rlCount=dd?Object.values(dd.redlines||{}).filter(Boolean).length:0;
+          return`<tr style="border-bottom:1px solid #f0f0ec">
+            <td style="padding:7px 10px;font-size:12px;font-weight:500">${d.name}</td>
+            <td style="padding:7px 10px;font-size:11px"><span style="color:${rs.color};font-weight:500">${rs.label}</span></td>
+            <td style="padding:7px 10px;font-size:11px;color:#888">${dd?dd.review:1}</td>
+            <td style="padding:7px 10px;font-size:11px;color:${rlCount>0?"#854f0b":"#888"}">${rlCount>0?rlCount+" items":"—"}</td>
+            <td style="padding:7px 10px;font-size:11px;color:#888;max-width:180px;overflow:hidden;text-overflow:ellipsis">${dd&&dd.comments?esc(dd.comments.slice(0,60))+(dd.comments.length>60?"...":""):"—"}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#1a1a18;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="ti ti-notes" style="color:#185fa5;font-size:15px"></i> Bitacora reciente</div>
+      ${logs.map(l=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #f5f5f3;font-size:11px"><span style="color:#aaa;white-space:nowrap;min-width:95px">${ft(l.ts)}</span><span style="color:#444;line-height:1.4">${esc(l.msg)}</span></div>`).join("")}
+    </div>`;
+  document.getElementById("report-modal").classList.add("open");
+}
+function closeReport(){document.getElementById("report-modal").classList.remove("open");}
+function printReport(){
+  const body=document.getElementById("report-body").innerHTML;
+  const p_name=document.getElementById("rpt-subtitle").textContent;
+  const win=window.open("","_blank","width=900,height=700");
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Reporte '+p_name+'</title>'
+    +'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">'
+    +'<style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;padding:24px;max-width:820px;margin:0 auto;color:#1a1a18}'
+    +'table{width:100%;border-collapse:collapse}@media print{@page{margin:15mm}}</style></head><body>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:2px solid #0a1f3c;margin-bottom:20px">'
+    +'<div><div style="font-size:18px;font-weight:700;color:#0a1f3c;letter-spacing:-.3px">COLI STUDIO</div>'
+    +'<div style="font-size:11px;color:#888">Sistema de Gestion de Permisos &middot; Phoenix, Arizona &middot; HB 2720</div></div>'
+    +'<div style="font-size:11px;color:#888;text-align:right">'+new Date().toLocaleDateString("es-MX",{year:"numeric",month:"long",day:"numeric"})+'</div></div>'
+    +body
+    +'<script>window.onload=function(){window.print();}<\/script>'
+    +'</body></html>');
+  win.document.close();
+}
+function clearRGFilters(){
+  ["rg-estado","rg-from","rg-to"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  rRep();
+}
+function downloadGeneralReport(){
+  const fSt=document.getElementById("rg-estado")?document.getElementById("rg-estado").value:"";
+  const fFrom=document.getElementById("rg-from")?document.getElementById("rg-from").value:"";
+  const fTo=document.getElementById("rg-to")?document.getElementById("rg-to").value:"";
+  let fp=S.projects;
+  if(fSt)fp=fp.filter(x=>pSt(x)===fSt);
+  if(fFrom)fp=fp.filter(x=>new Date(x.startDate)>=new Date(fFrom));
+  if(fTo)fp=fp.filter(x=>new Date(x.startDate)<=new Date(fTo));
+  const tot=fp.length,act=fp.filter(x=>x.currentStage<STAGES.length-1).length;
+  const late=fp.filter(x=>pSt(x)==="late").length,warn=fp.filter(x=>pSt(x)==="warn").length;
+  const done=fp.filter(x=>pSt(x)==="done").length,ontime=Math.max(0,act-late-warn);
+  const SC={done:"#3b6d11",late:"#a32d2d",warn:"#854f0b",ok:"#185fa5"};
+  const SL={done:"Completado",late:"Atrasado",warn:"En riesgo",ok:"A tiempo"};
+  const today=new Date().toLocaleDateString("es-MX",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  const filterDesc=[];
+  if(fSt)filterDesc.push("Estado: "+SL[fSt]);
+  if(fFrom)filterDesc.push("Desde: "+fd(fFrom));
+  if(fTo)filterDesc.push("Hasta: "+fd(fTo));
+  if(!filterDesc.length)filterDesc.push("Todos los proyectos");
+  const an=[];
+  if(tot===0)an.push("No hay proyectos con los filtros aplicados.");
+  else{
+    an.push(tot+" proyecto"+(tot!==1?"s":"")+" en el reporte. "+act+" activo"+(act!==1?"s":"")+" y "+done+" completado"+(done!==1?"s":"")+".");
+    if(late>0)an.push(late+" proyecto"+(late!==1?"s":"")+" con retraso. Atencion inmediata requerida.");
+    if(warn>0)an.push(warn+" proyecto"+(warn!==1?"s":"")+" en riesgo de retraso.");
+    if(late===0&&warn===0&&act>0)an.push("Todos los proyectos activos avanzan a tiempo.");
+  }
+  const tableRows=fp.map(x=>{
+    const tl=bTL(x.startDate,x.currentStage),st=pSt(x),a=tl[x.currentStage];
+    const pct=Math.round(x.currentStage/STAGES.length*100);
+    return`<tr><td style="font-weight:500">${esc(x.cliente)}</td>
+      <td>${x.modelo.split("-")[0].trim()}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.direccion||"—")}</td>
+      <td>${esc(x.vendedor||"—")}</td><td>${fd(x.startDate)}</td>
+      <td>${a?a.name:"Completado"}</td><td>${a?a.resp:"—"}</td>
+      <td>${pct}%</td>
+      <td style="color:${SC[st]};font-weight:600">${SL[st]}</td></tr>`;
+  }).join("");
+  const logoImg=`<img src="data:image/png;base64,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" style="height:28px;filter:brightness(0)" alt="Coli Studio">`;
+  const win=window.open("","_blank","width=1100,height=800");
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8">'
+    +'<title>Reporte General Coli Studio</title>'
+    +'<style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;padding:20px;color:#1a1a18;font-size:12px}'
+    +'table{width:100%;border-collapse:collapse}th{background:#0a1f3c;color:#fff;padding:6px 8px;font-size:10px;font-weight:500;text-align:left}'
+    +'td{padding:6px 8px;border-bottom:1px solid #f0f0ec;font-size:11px}tr:nth-child(even){background:#fafaf8}'
+    +'.kpi{display:inline-block;background:#f5f5f3;border-radius:6px;padding:8px 14px;margin:3px;text-align:center;min-width:80px}'
+    +'.kpi-v{font-size:20px;font-weight:700;color:#0a1f3c}.kpi-l{font-size:9px;color:#888;text-transform:uppercase}'
+    +'@media print{@page{margin:10mm;size:landscape}button{display:none!important}}</style>'
+    +'</head><body>'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:3px solid #0a1f3c;margin-bottom:14px">'
+    +'<div style="display:flex;align-items:center;gap:10px">'+logoImg
+    +'<div><div style="font-size:16px;font-weight:700;color:#0a1f3c">COLI STUDIO</div>'
+    +'<div style="font-size:10px;color:#888">Sistema de Gestion de Permisos &middot; Phoenix, AZ &middot; HB 2720</div></div></div>'
+    +'<div style="text-align:right"><div style="font-size:12px;font-weight:500;color:#0a1f3c">Reporte General de Proyectos</div>'
+    +'<div style="font-size:10px;color:#888">'+today+'</div>'
+    +'<div style="font-size:10px;color:#aaa">Filtro: '+filterDesc.join(" &middot; ")+'</div></div></div>'
+    +'<div style="margin-bottom:12px">'
+    +[["Total",tot],["Activos",act],["A tiempo",ontime],["En riesgo",warn],["Atrasados",late],["Completados",done]].map(([l,v])=>`<div class="kpi"><div class="kpi-v">${v}</div><div class="kpi-l">${l}</div></div>`).join("")
+    +'</div>'
+    +'<div style="background:#e6f1fb;border-left:3px solid #185fa5;padding:8px 12px;border-radius:0 6px 6px 0;margin-bottom:12px">'
+    +'<div style="font-size:10px;font-weight:600;color:#0c447c;margin-bottom:4px">ANALISIS</div>'
+    +an.map(a=>`<div style="font-size:10px;color:#185fa5;line-height:1.5">&bull; ${a}</div>`).join("")
+    +'</div>'
+    +'<table><thead><tr>'
+    +["Cliente","Modelo","Direccion","Vendedor","Inicio","Etapa actual","Responsable","Progreso","Estado"].map(hh=>`<th>${hh}</th>`).join("")
+    +'</tr></thead><tbody>'+tableRows+'</tbody></table>'
+    +'<div style="margin-top:14px;font-size:9px;color:#aaa;text-align:center;border-top:1px solid #f0f0ec;padding-top:8px">Coli Studio Inc. &middot; HB 2720 &middot; '+today+'</div>'
+    +'<script>window.onload=function(){window.print();}<\/script>'
+    +'</body></html>');
+  win.document.close();
+}
+function printGeneralReport(){downloadGeneralReport();}
+
+function _oldPrintGR_disabled(){
+  // Get current filter values
+  const fSt=document.getElementById("rg-estado")?document.getElementById("rg-estado").value:"";
+  const fFrom=document.getElementById("rg-from")?document.getElementById("rg-from").value:"";
+  const fTo=document.getElementById("rg-to")?document.getElementById("rg-to").value:"";
+  let fp=S.projects;
+  if(fSt)fp=fp.filter(x=>pSt(x)===fSt);
+  if(fFrom)fp=fp.filter(x=>new Date(x.startDate)>=new Date(fFrom));
+  if(fTo)fp=fp.filter(x=>new Date(x.startDate)<=new Date(fTo));
+  const tot=fp.length,act=fp.filter(x=>x.currentStage<STAGES.length-1).length;
+  const late=fp.filter(x=>pSt(x)==="late").length,warn=fp.filter(x=>pSt(x)==="warn").length;
+  const done=fp.filter(x=>pSt(x)==="done").length,ontime=Math.max(0,act-late-warn);
+  const SC={done:"#3b6d11",late:"#a32d2d",warn:"#854f0b",ok:"#185fa5"};
+  const SL={done:"Completado",late:"Atrasado",warn:"En riesgo",ok:"A tiempo"};
+  const today=new Date().toLocaleDateString("es-MX",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  // Build filter description
+  const filterDesc=[];
+  if(fSt)filterDesc.push("Estado: "+SL[fSt]);
+  if(fFrom)filterDesc.push("Desde: "+fd(fFrom));
+  if(fTo)filterDesc.push("Hasta: "+fd(fTo));
+  if(!filterDesc.length)filterDesc.push("Todos los proyectos");
+  // Analysis
+  const analysis=[];
+  if(tot===0){analysis.push("No hay proyectos que coincidan con los filtros aplicados.");}
+  else{
+    analysis.push(tot+" proyecto"+(tot!==1?"s":"")+" en el reporte. "+act+" activo"+(act!==1?"s":"")+" y "+done+" completado"+(done!==1?"s":"")+".");
+    if(late>0)analysis.push(late+" proyecto"+(late!==1?"s":"")+" presenta"+(late===1?"":"n")+" retraso. Se requiere atencion inmediata.");
+    if(warn>0)analysis.push(warn+" proyecto"+(warn!==1?"s":"")+" esta"+(warn===1?"":"n")+" en riesgo de retraso en los proximos 2 dias.");
+    if(ontime>0&&late===0&&warn===0)analysis.push("Todos los proyectos activos avanzan a tiempo.");
+    // Most common stage
+    const stageCounts=STAGES.map((s,i)=>({name:s.name,count:fp.filter(x=>x.currentStage===i).length})).filter(x=>x.count>0);
+    if(stageCounts.length)analysis.push("Etapa con mas proyectos: \""+stageCounts.sort((a,b)=>b.count-a.count)[0].name+"\".");
+    // Vendors
+    const vendors=["Ramiro","Bryant"];
+    vendors.forEach(v=>{const cnt=fp.filter(x=>x.vendedor===v).length;if(cnt)analysis.push(v+": "+cnt+" proyecto"+(cnt!==1?"s":"")+" en el periodo.");});
+  }
+  const tableRows=fp.map(x=>{
+    const tl=bTL(x.startDate,x.currentStage),st=pSt(x),a=tl[x.currentStage];
+    const pct=Math.round(x.currentStage/STAGES.length*100);
+    return`<tr>
+      <td style="font-weight:500">${esc(x.cliente)}</td>
+      <td>${x.modelo.split("-")[0].trim()}</td>
+      <td>${esc(x.direccion||"—")}</td>
+      <td>${esc(x.vendedor||"—")}</td>
+      <td>${fd(x.startDate)}</td>
+      <td>${a?a.name:"Completado"}</td>
+      <td>${a?a.resp:"—"}</td>
+      <td>${pct}%</td>
+      <td><span style="color:${SC[st]};font-weight:600">${SL[st]}</span></td>
+    </tr>`;
+  }).join("");
+  const logoImg='<img src="data:image/png;base64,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" style="height:28px;filter:brightness(0)" alt="Coli Studio">';
+  const win=window.open("","_blank","width=1100,height=800");
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8">'
+    +'<title>Reporte General - Coli Studio</title>'
+    +'<style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;padding:20px;color:#1a1a18;font-size:12px}'
+    +'table{width:100%;border-collapse:collapse;margin-top:12px}'
+    +'th{background:#0a1f3c;color:#fff;padding:7px 8px;font-size:10px;font-weight:500;text-align:left}'
+    +'td{padding:7px 8px;border-bottom:1px solid #f0f0ec;font-size:11px}'
+    +'tr:nth-child(even){background:#fafaf8}'
+    +'.kpi{display:inline-block;background:#f5f5f3;border-radius:6px;padding:8px 12px;margin:4px;text-align:center}'
+    +'.kpi-val{font-size:18px;font-weight:700;color:#0a1f3c}'
+    +'.kpi-lbl{font-size:9px;color:#888;text-transform:uppercase}'
+    +'@media print{@page{margin:10mm;size:landscape}button{display:none!important}}</style>'
+    +'</head><body>'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:3px solid #0a1f3c;margin-bottom:16px">'
+    +'<div style="display:flex;align-items:center;gap:12px">'+logoImg
+    +'<div><div style="font-size:16px;font-weight:700;color:#0a1f3c;letter-spacing:-.3px">COLI STUDIO</div>'
+    +'<div style="font-size:10px;color:#888">Sistema de Gestion de Permisos &middot; Phoenix, Arizona &middot; HB 2720</div></div></div>'
+    +'<div style="text-align:right"><div style="font-size:11px;font-weight:500;color:#0a1f3c">Reporte General de Proyectos</div>'
+    +'<div style="font-size:10px;color:#888;margin-top:2px">'+today+'</div>'
+    +'<div style="font-size:10px;color:#888;margin-top:1px">Filtro: '+filterDesc.join(" &middot; ")+'</div></div>'
+    +'</div>'
+    +'<div style="margin-bottom:12px">'
+    +[["Total",tot],["Activos",act],["A tiempo",ontime],["En riesgo",warn],["Atrasados",late],["Completados",done]].map(([l,v])=>`<div class="kpi"><div class="kpi-val">${v}</div><div class="kpi-lbl">${l}</div></div>`).join("")
+    +'</div>'
+    +'<div style="background:#e6f1fb;border-left:3px solid #185fa5;padding:8px 12px;border-radius:0 6px 6px 0;margin-bottom:14px">'
+    +'<div style="font-size:10px;font-weight:600;color:#0c447c;margin-bottom:4px">ANALISIS DEL PERIODO</div>'
+    +analysis.map(a=>`<div style="font-size:10px;color:#185fa5;line-height:1.5">&bull; ${a}</div>`).join("")
+    +'</div>'
+    +'<table><thead><tr>'
+    +["Cliente","Modelo","Direccion","Vendedor","Inicio","Etapa actual","Responsable","Progreso","Estado"].map(h=>`<th>${h}</th>`).join("")
+    +'</tr></thead><tbody>'+tableRows+'</tbody></table>'
+    +'<div style="margin-top:16px;font-size:9px;color:#aaa;text-align:center">Coli Studio Inc. &middot; Sistema de Gestion de Permisos &middot; HB 2720 &middot; '+today+'</div>'
+    +'<script>window.onload=function(){window.print();}<\/script>'
+    +'</body></html>');
+  win.document.close();
+}
+function openEditDrive(pid){
+  const p=S.projects.find(x=>x.id===pid);if(!p)return;
+  const url=prompt("Google Drive — URL de la carpeta del proyecto:",p.drive||"");
+  if(url===null)return;
+  p.drive=url.trim();
+  lg(`Google Drive actualizado para ${p.cliente}.`,pid);
+  save();openP(pid);
+}
+
+function getCR(pid){if(!S.cityReview[pid])S.cityReview[pid]={};return S.cityReview[pid];}
+function getDeptData(pid,did){
+  const cr=getCR(pid);
+  if(!cr[did])cr[did]={status:"pending",review:1,comments:"",redlineDate:"",resubDate:"",approvedDate:"",active:true,items:{}};
+  return cr[did];
+}
+function getItemData(pid,did,iid){
+  const dd=getDeptData(pid,did);
+  if(!dd.items)dd.items={};
+  if(!dd.items[iid])dd.items[iid]={checked:false,comment:"",status:"pending"};
+  return dd.items[iid];
+}
+
+function renderCityReview(pid){
+  const el=document.getElementById(`city-review-body-${pid}`);if(!el)return;
+  const cr=getCR(pid);
+
+  // ── Summary bar ─────────────────────────────────────────────────
+  const summaryHtml=`<div class="city-summary">`+CITY_DEPTS.map(d=>{
+    const dd=getDeptData(pid,d.id);
+    if(d.optional&&!dd.active)return"";
+    const rs=REVIEW_STATUS[dd.status]||REVIEW_STATUS.pending;
+    const activeItems=d.checklist?d.checklist.reduce((a,g)=>a+g.items.filter(it=>(dd.items||{})[it.id]&&dd.items[it.id].checked).length,0):0;
+    return`<div class="city-summary-pill" style="background:${rs.bg};color:${rs.color}" onclick="toggleDept('${pid}','${d.id}')">
+      <i class="ti ${rs.icon}" style="font-size:12px"></i>${d.name}
+      ${activeItems>0?`<span style="background:rgba(0,0,0,.12);border-radius:8px;padding:0 5px;font-size:10px">${activeItems}</span>`:""}
+    </div>`;
+  }).join("")+`</div>`;
+
+  // ── Dept cards ───────────────────────────────────────────────────
+  const deptsHtml=CITY_DEPTS.map(d=>{
+    const dd=getDeptData(pid,d.id);
+
+    // Optional inactive
+    if(d.optional&&!dd.active){
+      return`<div class="dept-card">
+        <div class="dept-header" style="opacity:.55">
+          <i class="ti ${d.icon}" style="font-size:15px;color:#aaa"></i>
+          <div style="flex:1"><div style="font-size:13px;font-weight:500;color:#888">${d.name}</div>
+          <div style="font-size:11px;color:#bbb">${d.desc}</div></div>
+          <span style="font-size:11px;color:#aaa;margin-right:6px">Opcional</span>
+          <button class="action-btn" onclick="activateDept('${pid}','${d.id}')" style="font-size:11px"><i class="ti ti-toggle-left"></i> Activar</button>
+        </div></div>`;
+    }
+
+    const rs=REVIEW_STATUS[dd.status]||REVIEW_STATUS.pending;
+    const bodyId=`dept-body-${pid}-${d.id}`;
+    const activeItems=d.checklist?d.checklist.reduce((a,g)=>a+g.items.filter(it=>(dd.items||{})[it.id]&&dd.items[it.id].checked).length,0):0;
+
+    // ── Checklist with per-item comments, provider, stage, status ─
+    let ckBodyHtml="";
+    if(d.checklist){
+      ckBodyHtml=`<div style="margin-top:10px">
+        <div style="font-size:11px;font-weight:500;color:#1a1a18;margin-bottom:8px;display:flex;align-items:center;gap:5px">
+          <i class="ti ti-checklist" style="font-size:14px;color:#185fa5"></i> Items de correccion por grupo
+        </div>`+
+        d.checklist.map(g=>{
+          const stageInfo=STAGES.find(s=>s.id===g.stage);
+          return`<div style="margin-bottom:12px">
+            <div style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f5f5f3;border-radius:6px;margin-bottom:6px">
+              <i class="ti ti-tools" style="font-size:12px;color:#185fa5"></i>
+              <span style="font-size:11px;font-weight:500;color:#1a1a18">${g.group}</span>
+              <span style="font-size:10px;background:#e6f1fb;color:#185fa5;padding:1px 6px;border-radius:4px;margin-left:auto">Proveedor: ${g.provider}</span>
+              <span style="font-size:10px;background:#f0f0ec;color:#666;padding:1px 6px;border-radius:4px">Etapa: ${stageInfo?stageInfo.name:g.stage}</span>
+            </div>`+
+            g.items.map(it=>{
+              const id2=getDeptData(pid,d.id);
+              const itd=getItemData(pid,d.id,it.id);
+              const ist=ITEM_STATUS[itd.status]||ITEM_STATUS.pending;
+              return`<div style="border:1px solid ${itd.checked?"#fac775":"#f0f0ec"};border-radius:8px;padding:8px 10px;margin-bottom:5px;background:${itd.checked?"#fffbf3":"#fff"}">
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:${itd.checked?"6px":"0"}">
+                  <input type="checkbox" id="rl2-${pid}-${it.id}" ${itd.checked?"checked":""}
+                    onchange="toggleItemCheck('${pid}','${d.id}','${it.id}',this.checked)"
+                    style="accent-color:#ef9f27;cursor:pointer;flex-shrink:0">
+                  <label for="rl2-${pid}-${it.id}" style="font-size:12px;color:${itd.checked?"#633806":"#444"};cursor:pointer;flex:1;font-weight:${itd.checked?"500":"400"}">${it.lbl}</label>
+                  ${itd.checked?`<select onchange="setItemStatus('${pid}','${d.id}','${it.id}',this.value)"
+                    style="font-size:10px;padding:2px 5px;border:1px solid ${ist.color}44;border-radius:5px;background:${ist.bg};color:${ist.color};font-family:inherit;cursor:pointer">
+                    ${Object.entries(ITEM_STATUS).map(([k,v])=>`<option value="${k}" ${itd.status===k?"selected":""}>${v.label}</option>`).join("")}
+                  </select>`:""}
+                </div>
+                ${itd.checked?`<div style="display:flex;gap:6px;align-items:flex-start;padding-left:22px">
+                  <textarea placeholder="Comentario especifico de este item (ej. la ciudad pide correcciones en plano A-2)..."
+                    style="flex:1;padding:5px 7px;border:1px solid #fac775;border-radius:6px;font-size:11px;font-family:inherit;resize:vertical;min-height:44px;background:#fff"
+                    onchange="saveItemComment('${pid}','${d.id}','${it.id}',this.value)">${esc(itd.comment||"")}</textarea>
+                </div>`:""}
+              </div>`;
+            }).join("")+
+          `</div>`;
+        }).join("")+`</div>`;
+    }
+
+    // ── General comment + dates ──────────────────────────────────
+    const generalSection=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f0f0ec">
+      <div style="font-size:11px;font-weight:500;color:#888;margin-bottom:4px">Comentario general del departamento:</div>
+      <textarea placeholder="Notas generales sobre la revision de ${d.name}..."
+        style="width:100%;padding:6px 8px;border:1px solid #d0d0ca;border-radius:6px;font-size:12px;font-family:inherit;resize:vertical;min-height:50px;background:#fff"
+        onchange="saveDeptComment('${pid}','${d.id}',this.value)">${esc(dd.comments||"")}</textarea>
+      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center">
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#888">
+          <span>Redlines:</span>
+          <input type="date" value="${dd.redlineDate||""}" onchange="saveDeptDate('${pid}','${d.id}','redlineDate',this.value)"
+            style="font-size:11px;padding:3px 6px;border:1px solid #d0d0ca;border-radius:5px;font-family:inherit">
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#888">
+          <span>Re-submit:</span>
+          <input type="date" value="${dd.resubDate||""}" onchange="saveDeptDate('${pid}','${d.id}','resubDate',this.value)"
+            style="font-size:11px;padding:3px 6px;border:1px solid #d0d0ca;border-radius:5px;font-family:inherit">
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#888">
+          <span>Aprobado:</span>
+          <input type="date" value="${dd.approvedDate||""}" onchange="saveDeptDate('${pid}','${d.id}','approvedDate',this.value)"
+            style="font-size:11px;padding:3px 6px;border:1px solid #d0d0ca;border-radius:5px;font-family:inherit">
+        </div>
+        <span style="font-size:11px;font-weight:500;color:#888">Revision #</span>
+        <input type="number" min="1" max="5" value="${dd.review||1}" onchange="saveDeptReview('${pid}','${d.id}',this.value)"
+          style="width:48px;font-size:12px;padding:3px 6px;border:1px solid #d0d0ca;border-radius:5px;font-family:inherit;text-align:center">
+        ${dd.review>=3?`<span style="font-size:10px;background:#fcebeb;color:#a32d2d;padding:2px 7px;border-radius:4px"><i class="ti ti-alert-triangle" style="font-size:11px;vertical-align:-1px"></i> 3ra revision — fees adicionales</span>`:""}
+      </div>
+    </div>`;
+
+    return`<div class="dept-card">
+      <div class="dept-header" onclick="toggleDept('${pid}','${d.id}')">
+        <i class="ti ${d.icon}" style="font-size:16px;color:${rs.color}"></i>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:500;color:#1a1a18;display:flex;align-items:center;gap:6px">
+            ${d.name}
+            <span class="review-num">Rev. ${dd.review||1}</span>
+            ${activeItems>0?`<span style="font-size:10px;background:#faeeda;color:#854f0b;padding:1px 7px;border-radius:4px">${activeItems} redline${activeItems!==1?"s":""}</span>`:""}
+          </div>
+          <div style="font-size:11px;color:#888;margin-top:1px">${d.resp} registra &middot; ${d.desc}</div>
+        </div>
+        <span class="dept-status-badge" style="background:${rs.bg};color:${rs.color}">
+          <i class="ti ${rs.icon}" style="font-size:11px;vertical-align:-1px"></i> ${rs.label}
+        </span>
+        ${d.optional?`<button class="action-btn" onclick="event.stopPropagation();deactivateDept('${pid}','${d.id}')" style="font-size:10px;margin-left:4px"><i class="ti ti-x"></i></button>`:""}
+      </div>
+      <div class="dept-body" id="${bodyId}">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          ${Object.entries(REVIEW_STATUS).filter(([k])=>k!=="na").map(([k,v])=>`
+            <button class="action-btn" onclick="setDeptStatus('${pid}','${d.id}','${k}')"
+              style="font-size:11px;${dd.status===k?`border-color:${v.color};color:${v.color};background:${v.bg};font-weight:500`:``}">
+              <i class="ti ${v.icon}" style="font-size:11px"></i> ${v.label}
+            </button>`).join("")}
+        </div>
+        ${ckBodyHtml}
+        ${generalSection}
+      </div>
+    </div>`;
+  }).join("");
+
+  el.innerHTML=summaryHtml+deptsHtml;
+}
+
+function toggleDept(pid,did){
+  const bodyId=`dept-body-${pid}-${did}`;
+  const el=document.getElementById(bodyId);if(!el)return;
+  el.classList.toggle("open");
+}
+function activateDept(pid,did){
+  const dd=getDeptData(pid,did);dd.active=true;
+  const d=CITY_DEPTS.find(x=>x.id===did);
+  lg(`Departamento "${d?d.name:did}" activado en revision ciudad.`,pid);
+  save();renderCityReview(pid);
+}
+function deactivateDept(pid,did){
+  const dd=getDeptData(pid,did);dd.active=false;
+  const d=CITY_DEPTS.find(x=>x.id===did);
+  lg(`Departamento "${d?d.name:did}" desactivado.`,pid);
+  save();renderCityReview(pid);
+}
+function setDeptStatus(pid,did,status){
+  const dd=getDeptData(pid,did);
+  const prev=dd.status;dd.status=status;
+  if(status==="redlines"){dd.review=Math.max(dd.review||1,1);}
+  if(status==="submitted"){dd.resubDate=dd.resubDate||new Date().toISOString().split("T")[0];}
+  if(status==="approved"){dd.approvedDate=dd.approvedDate||new Date().toISOString().split("T")[0];}
+  const d=CITY_DEPTS.find(x=>x.id===did);
+  const rs=REVIEW_STATUS[status];
+  lg(`${d?d.name:did}: estado cambiado a "${rs?rs.label:status}".`,pid);
+  // check if all depts approved
+  const cr=getCR(pid);
+  const allApproved=CITY_DEPTS.filter(d2=>!d2.optional||(cr[d2.id]&&cr[d2.id].active)).every(d2=>{
+    const dd2=cr[d2.id];return !dd2||dd2.status==="approved"||(!d2.optional===false&&!dd2.active);
+  });
+  if(allApproved)ntf(`Todos los departamentos aprobados en ${S.projects.find(x=>x.id===pid)?.cliente}. Listo para permiso.`,"ok",pid);
+  save();renderCityReview(pid);
+}
+function toggleItemCheck(pid,did,iid,val){
+  const itd=getItemData(pid,did,iid);
+  itd.checked=val;
+  if(!val){itd.status="pending";itd.comment="";}
+  const d=CITY_DEPTS.find(x=>x.id===did);
+  const allItems=d&&d.checklist?d.checklist.flatMap(g=>g.items):[];
+  const item=allItems.find(x=>x.id===iid);
+  lg(`${d?d.name:did} — item "${item?item.lbl:iid}" ${val?"marcado como redline":"desmarcado"}.`,pid);
+  save();renderCityReview(pid);
+}
+function setItemStatus(pid,did,iid,val){
+  const itd=getItemData(pid,did,iid);itd.status=val;
+  const ist=ITEM_STATUS[val];
+  const d=CITY_DEPTS.find(x=>x.id===did);
+  const allItems=d&&d.checklist?d.checklist.flatMap(g=>g.items):[];
+  const item=allItems.find(x=>x.id===iid);
+  lg(`${d?d.name:did} — "${item?item.lbl:iid}": ${ist?ist.label:val}.`,pid);
+  // notify if assigned to provider
+  if(val==="assigned"){
+    const grp=d&&d.checklist?d.checklist.find(g=>g.items.some(x=>x.id===iid)):null;
+    if(grp)ntf(`Redline asignado a ${grp.provider}: "${item?item.lbl:iid}" en ${d?d.name:did}.`,"warn",pid);
+  }
+  save();
+}
+function saveItemComment(pid,did,iid,val){
+  const itd=getItemData(pid,did,iid);itd.comment=val;save();
+}
+function saveDeptReview(pid,did,val){
+  const dd=getDeptData(pid,did);dd.review=parseInt(val)||1;save();
+}
+function toggleRedlineItem(pid,did,itemId,val){
+  const dd=getDeptData(pid,did);
+  if(!dd.redlines)dd.redlines={};
+  dd.redlines[itemId]=val;
+  save();
+  const lbl=document.querySelector(`label[for="rl-${pid}-${itemId}"]`);
+  if(lbl)lbl.className=val?"checked":"";
+}
+function saveDeptComment(pid,did,val){
+  const dd=getDeptData(pid,did);dd.comments=val;save();
+}
+function saveDeptDate(pid,did,field,val){
+  const dd=getDeptData(pid,did);dd[field]=val;
+  if(field==="resubDate"&&val){
+    const d=CITY_DEPTS.find(x=>x.id===did);
+    lg(`${d?d.name:did}: re-submit fecha ${fd(val)}.`,pid);
+  }
+  save();
+}
+
+function autoAlerts(){
+  S.projects.forEach(p=>{
+    if(p.currentStage>=STAGES.length-1)return;
+    const a=bTL(p.startDate,p.currentStage)[p.currentStage];if(!a)return;
+    const df=ddf(now(),a.end);
+    const key=`al-${p.id}-${p.currentStage}`;
+    if(S.notifs.find(n=>n.key===key))return;
+    if(df<0)S.notifs.unshift({ts:new Date().toISOString(),msg:`ATRASADO: ${p.cliente} - ${a.name} vencio hace ${Math.abs(df)} dia${Math.abs(df)!==1?"s":""}`,type:"late",read:false,pid:p.id,key});
+    else if(df<=2)S.notifs.unshift({ts:new Date().toISOString(),msg:`Aviso: ${p.cliente} - ${a.name} vence en ${df} dia${df!==1?"s":""}`,type:"warn",read:false,pid:p.id,key});
+  });badge();
+}
+
+window.addEventListener("DOMContentLoaded",()=>{
+  const ef=document.getElementById("f-etapa");
+  if(ef)STAGES.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;ef.appendChild(o);});
+});
+
+
+// ── LANGUAGE ──────────────────────────────────────────────────────────────
+let LANG = "es";
+const T = {
+  es: {
+    welcome:"Bienvenido", system:"Sistema de Permisos", login_user:"Usuario",
+    login_pass:"Contrasena", login_demo:"Demo: usa cualquier contrasena para ingresar",
+    login_btn:"Ingresar", login_err_user:"Selecciona un usuario.", login_err_pass:"Ingresa tu contrasena.",
+    login_err_nf:"Usuario no encontrado.",
+    dashboard:"Dashboard", projects:"Proyectos", reports:"Reportes", users:"Usuarios",
+    new_project:"Nuevo proyecto", notifications:"Notificaciones",
+  },
+  en: {
+    welcome:"Welcome", system:"Permits Management System", login_user:"User",
+    login_pass:"Password", login_demo:"Demo: use any password to log in",
+    login_btn:"Log In", login_err_user:"Select a user.", login_err_pass:"Enter your password.",
+    login_err_nf:"User not found.",
+    dashboard:"Dashboard", projects:"Projects", reports:"Reports", users:"Users",
+    new_project:"New project", notifications:"Notifications",
+  }
+};
+function t(key){return (T[LANG]||T.es)[key]||key;}
+function setLang(l){
+  LANG=l;
+  document.querySelectorAll("[data-lang-btn]").forEach(b=>{
+    b.style.background=b.dataset.langBtn===l?"rgba(255,255,255,.25)":"rgba(255,255,255,.08)";
+    b.style.color=b.dataset.langBtn===l?"#fff":"rgba(255,255,255,.5)";
+  });
+  // update login screen text
+  const els={
+    "lt-welcome":t("welcome"),"lt-system":t("system"),"lt-user-label":t("login_user"),
+    "lt-pass-label":t("login_pass"),"lt-demo":t("login_demo"),"lt-btn":t("login_btn")
+  };
+  Object.entries(els).forEach(([id,txt])=>{const el=document.getElementById(id);if(el)el.textContent=txt;});
+}
+
+load();autoAlerts();
+// Show login screen
+document.getElementById("login-screen").style.display="flex";
+showSyncIndicator("saving");
+
+// Try to load from Firebase (async)
+async function initWithFirebase(){
+  const loaded=await loadFromFirebase();
+  if(loaded){
+    autoAlerts();
+    showSyncIndicator("ok");
+    // If user already logged in, refresh their view
+    if(CU){
+      const cur=document.querySelector(".section.active");
+      if(cur){
+        const id=cur.id.replace("sec-","");
+        if(id==="dashboard")rDash();
+        else if(id==="proyectos")renderProys();
+        else if(id==="reportes")rRep();
+      }
+    }
+  } else {
+    showSyncIndicator("err");
+  }
+}
+
+// Listen for Firebase ready event
+document.addEventListener("fb-ready",()=>{
+  initWithFirebase();
+  // Real-time listener — when another user saves, update locally
+  if(window.fbListen){
+    window.fbListen((data)=>{
+      if(!data)return;
+      // Only update if data is newer
+      if(data._updated&&S._updated&&data._updated<=S._updated)return;
+      const wasOnLogin=document.getElementById("login-screen").style.display!=="none";
+      Object.assign(S,data);
+      try{localStorage.setItem("coli-v5",JSON.stringify(S));}catch(e){}
+      showSyncIndicator("ok");
+      if(!wasOnLogin&&CU){
+        const cur=document.querySelector(".section.active");
+        if(cur){
+          const id=cur.id.replace("sec-","");
+          if(id==="dashboard")rDash();
+          else if(id==="proyectos")renderProys();
+        }
+      }
+    });
+  }
+});
+
+// render study files for any open project
+
+</script>
+</body>
+</html>
